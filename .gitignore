@@ -1,0 +1,32 @@
+# Python environment and cache
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local data and ML artifacts
+data/
+storage/
+uploads/
+mlruns/
+mlartifacts/
+*.db
+*.sqlite
+*.duckdb
+
+# Logs and build files
+*.log
+build/
+dist/
+*.egg-info/
+node_modules/
+.vscode/
