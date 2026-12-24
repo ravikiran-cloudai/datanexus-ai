@@ -1,0 +1,42 @@
+dataset_id: olist_ecommerce
+table: order_reviews
+version: 1.0.0
+owner: data-engineering
+status: draft
+description: Customer reviews; comments optional and review ID repetition investigated.
+source_file: olist_order_reviews_dataset.csv
+columns:
+  review_id:
+    data_type: string
+    nullable: false
+  order_id:
+    data_type: string
+    nullable: false
+  review_score:
+    data_type: integer
+    nullable: false
+    minimum: 1
+    maximum: 5
+  review_comment_title:
+    data_type: string
+    nullable: true
+  review_comment_message:
+    data_type: string
+    nullable: true
+  review_creation_date:
+    data_type: timestamp
+    nullable: false
+  review_answer_timestamp:
+    data_type: timestamp
+    nullable: false
+primary_key: []
+foreign_keys:
+- column: order_id
+  parent_table: orders
+  parent_column: order_id
+  severity: ERROR
+quality_checks:
+- name: repeated_review_ids
+  kind: repeated_values
+  column: review_id
+  severity: WARNING

@@ -1,0 +1,49 @@
+dataset_id: olist_ecommerce
+table: order_items
+version: 1.0.0
+owner: data-engineering
+status: draft
+description: Commercial facts at order line-item grain.
+source_file: olist_order_items_dataset.csv
+columns:
+  order_id:
+    data_type: string
+    nullable: false
+  order_item_id:
+    data_type: integer
+    nullable: false
+    minimum: 1
+  product_id:
+    data_type: string
+    nullable: false
+  seller_id:
+    data_type: string
+    nullable: false
+  shipping_limit_date:
+    data_type: timestamp
+    nullable: false
+  price:
+    data_type: decimal
+    nullable: false
+    minimum: 0
+  freight_value:
+    data_type: decimal
+    nullable: false
+    minimum: 0
+primary_key:
+- order_id
+- order_item_id
+foreign_keys:
+- column: order_id
+  parent_table: orders
+  parent_column: order_id
+  severity: ERROR
+- column: product_id
+  parent_table: products
+  parent_column: product_id
+  severity: ERROR
+- column: seller_id
+  parent_table: sellers
+  parent_column: seller_id
+  severity: ERROR
+quality_checks: []

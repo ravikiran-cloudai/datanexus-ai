@@ -1,0 +1,18 @@
+dataset_id: olist_ecommerce
+table: category_translation
+version: 1.0.0
+owner: data-engineering
+status: draft
+description: Portuguese to English product category reference.
+source_file: product_category_name_translation.csv
+columns:
+  product_category_name:
+    data_type: string
+    nullable: false
+  product_category_name_english:
+    data_type: string
+    nullable: false
+primary_key:
+- product_category_name
+foreign_keys: []
+quality_checks: []

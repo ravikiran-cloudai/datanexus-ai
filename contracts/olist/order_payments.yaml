@@ -1,0 +1,35 @@
+dataset_id: olist_ecommerce
+table: order_payments
+version: 1.0.0
+owner: data-engineering
+status: draft
+description: Payment facts at order and payment-sequence grain.
+source_file: olist_order_payments_dataset.csv
+columns:
+  order_id:
+    data_type: string
+    nullable: false
+  payment_sequential:
+    data_type: integer
+    nullable: false
+    minimum: 1
+  payment_type:
+    data_type: string
+    nullable: false
+  payment_installments:
+    data_type: integer
+    nullable: false
+    minimum: 0
+  payment_value:
+    data_type: decimal
+    nullable: false
+    minimum: 0
+primary_key:
+- order_id
+- payment_sequential
+foreign_keys:
+- column: order_id
+  parent_table: orders
+  parent_column: order_id
+  severity: ERROR
+quality_checks: []

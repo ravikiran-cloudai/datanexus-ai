@@ -1,0 +1,24 @@
+dataset_id: olist_ecommerce
+table: sellers
+version: 1.0.0
+owner: data-engineering
+status: draft
+description: Seller identities and locations.
+source_file: olist_sellers_dataset.csv
+columns:
+  seller_id:
+    data_type: string
+    nullable: false
+  seller_zip_code_prefix:
+    data_type: string
+    nullable: true
+  seller_city:
+    data_type: string
+    nullable: true
+  seller_state:
+    data_type: string
+    nullable: true
+primary_key:
+- seller_id
+foreign_keys: []
+quality_checks: []

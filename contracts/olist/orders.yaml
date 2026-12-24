@@ -1,0 +1,54 @@
+dataset_id: olist_ecommerce
+table: orders
+version: 1.0.0
+owner: data-engineering
+status: draft
+description: Order lifecycle; timestamp values reflect the source format.
+source_file: olist_orders_dataset.csv
+columns:
+  order_id:
+    data_type: string
+    nullable: false
+  customer_id:
+    data_type: string
+    nullable: false
+  order_status:
+    data_type: string
+    nullable: false
+  order_purchase_timestamp:
+    data_type: timestamp
+    nullable: false
+  order_approved_at:
+    data_type: timestamp
+    nullable: true
+    severity: WARNING
+  order_delivered_carrier_date:
+    data_type: timestamp
+    nullable: true
+    severity: WARNING
+  order_delivered_customer_date:
+    data_type: timestamp
+    nullable: true
+    severity: WARNING
+  order_estimated_delivery_date:
+    data_type: timestamp
+    nullable: false
+primary_key:
+- order_id
+foreign_keys:
+- column: customer_id
+  parent_table: customers
+  parent_column: customer_id
+  severity: ERROR
+quality_checks:
+- name: delivered_without_valid_date
+  kind: required_when
+  column: order_delivered_customer_date
+  other_column: order_status
+  when_value: delivered
+  severity: WARNING
+- name: delivery_before_purchase
+  kind: date_before
+  column: order_delivered_customer_date
+  other_column: order_purchase_timestamp
+  severity: WARNING

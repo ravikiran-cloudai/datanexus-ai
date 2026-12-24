@@ -1,0 +1,32 @@
+dataset_id: olist_ecommerce
+table: geolocation
+version: 1.0.0
+owner: data-engineering
+status: draft
+description: Geographic reference; ZIP prefixes are not unique.
+source_file: olist_geolocation_dataset.csv
+columns:
+  geolocation_zip_code_prefix:
+    data_type: string
+    nullable: true
+  geolocation_lat:
+    data_type: decimal
+    nullable: false
+    minimum: -90
+    maximum: 90
+    severity: WARNING
+  geolocation_lng:
+    data_type: decimal
+    nullable: false
+    minimum: -180
+    maximum: 180
+    severity: WARNING
+  geolocation_city:
+    data_type: string
+    nullable: true
+  geolocation_state:
+    data_type: string
+    nullable: true
+primary_key: []
+foreign_keys: []
+quality_checks: []

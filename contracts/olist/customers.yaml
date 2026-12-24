@@ -1,0 +1,27 @@
+dataset_id: olist_ecommerce
+table: customers
+version: 1.0.0
+owner: data-engineering
+status: draft
+description: Order-linked customer identities and locations.
+source_file: olist_customers_dataset.csv
+columns:
+  customer_id:
+    data_type: string
+    nullable: false
+  customer_unique_id:
+    data_type: string
+    nullable: false
+  customer_zip_code_prefix:
+    data_type: string
+    nullable: true
+  customer_city:
+    data_type: string
+    nullable: true
+  customer_state:
+    data_type: string
+    nullable: true
+primary_key:
+- customer_id
+foreign_keys: []
+quality_checks: []

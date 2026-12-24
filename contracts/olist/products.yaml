@@ -1,0 +1,22 @@
+dataset_id: olist_ecommerce
+table: products
+version: 1.0.0
+owner: data-engineering
+status: draft
+description: Product identifiers and category coverage; minimal Phase 1 schema.
+source_file: olist_products_dataset.csv
+columns:
+  product_id:
+    data_type: string
+    nullable: false
+  product_category_name:
+    data_type: string
+    nullable: true
+primary_key:
+- product_id
+foreign_keys:
+- column: product_category_name
+  parent_table: category_translation
+  parent_column: product_category_name
+  severity: WARNING
+quality_checks: []
