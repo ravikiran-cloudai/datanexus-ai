@@ -2,6 +2,7 @@ bootstrap/
 **/.terraform/
 **/*.tfstate*
 **/*.tfvars
+!environments/dev/release.auto.tfvars
 **/*.tfplan
 **/.env
 **/credentials.tfrc.json

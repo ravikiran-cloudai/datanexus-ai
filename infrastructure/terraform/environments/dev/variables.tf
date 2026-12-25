@@ -33,3 +33,18 @@ variable "github_oidc_subject" {
   description = "Authorized GitHub Actions OIDC subject"
   type        = string
 }
+
+variable "bronze_verify_artifact_key" {
+  description = "Versioned S3 object key of the Bronze verification Lambda"
+  type        = string
+
+  validation {
+    condition = (
+      startswith(var.bronze_verify_artifact_key, "lambda/bronze-verify/") &&
+      endswith(var.bronze_verify_artifact_key, "/function.zip")
+    )
+
+    error_message = "The artifact key must reference a Bronze verification Lambda ZIP."
+  }
+}
+

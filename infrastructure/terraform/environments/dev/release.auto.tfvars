@@ -1,0 +1,1 @@
+bronze_verify_artifact_key = "lambda/bronze-verify/811129386660960d70dbad1a979c9e22705b62ed/51738363880-1/function.zip"

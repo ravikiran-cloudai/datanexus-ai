@@ -1,67 +1,79 @@
 variable "function_name" {
-  description = "Lambda function name"
+  description = "Name of the Lambda function"
   type        = string
 }
 
 variable "description" {
-  description = "Lambda function description"
+  description = "Description of the Lambda function"
   type        = string
   default     = ""
 }
 
-variable "role_arn" {
-  description = "Lambda execution IAM role ARN"
+variable "execution_role_arn" {
+  description = "IAM execution role ARN"
   type        = string
 }
 
+variable "runtime" {
+  description = "Lambda runtime"
+  type        = string
+  default     = "python3.11"
+}
+
 variable "handler" {
-  description = "Python handler entry point"
+  description = "Lambda function entry point"
   type        = string
   default     = "lambda_function.lambda_handler"
 }
 
-variable "runtime" {
-  description = "Lambda Python runtime"
+variable "s3_bucket" {
+  description = "Lambda deployment artifacts bucket"
   type        = string
-  default     = "python3.12"
 }
 
-variable "artifact" {
-  description = "S3 deployment package configuration"
+variable "s3_key" {
+  description = "S3 object key of the deployment package"
+  type        = string
+}
 
-  type = object({
-    bucket     = string
-    key        = string
-    version_id = optional(string)
-  })
+variable "s3_object_version" {
+  description = "Optional S3 deployment object version"
+  type        = string
+  default     = null
 }
 
 variable "memory_size" {
-  description = "Lambda memory in MB"
+  description = "Lambda memory allocation in MB"
   type        = number
   default     = 256
 }
 
 variable "timeout" {
-  description = "Lambda timeout in seconds"
+  description = "Lambda execution timeout in seconds"
   type        = number
   default     = 60
 }
 
-variable "log_retention_days" {
-  description = "CloudWatch log retention"
-  type        = number
-  default     = 7
+variable "architecture" {
+  description = "Lambda CPU architecture"
+  type        = string
+  default     = "x86_64"
 }
 
 variable "environment_variables" {
-  description = "Non-secret application configuration"
+  description = "Non-secret Lambda environment variables"
   type        = map(string)
   default     = {}
 }
 
-variable "tags" {
-  description = "AWS resource tags"
-  type        = map(string)
-  default     = {}
+variable "create_log_group" {
+  description = "Whether to create the CloudWatch log group"
+  type        = bool
+  default     = true
+}
+
+variable "log_retention_days" {
+  description = "CloudWatch log retention in days"
+  type        = number
+  default     = 7
 }

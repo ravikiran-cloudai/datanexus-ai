@@ -8,3 +8,14 @@ output "data_lake_buckets" {
   }
 }
 
+
+output "bronze_verify_lambda_arn" {
+  description = "ARN of the Bronze verification Lambda"
+  value       = module.bronze_verify_lambda.function_arn
+}
+
+output "bronze_verify_lambda_name" {
+  description = "Name of the Bronze verification Lambda"
+  value       = module.bronze_verify_lambda.function_name
+}
+

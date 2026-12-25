@@ -1,19 +1,19 @@
 output "function_name" {
-  description = "Lambda function name"
+  description = "Name of the Lambda function"
   value       = aws_lambda_function.this.function_name
 }
 
 output "function_arn" {
-  description = "Lambda function ARN"
+  description = "ARN of the Lambda function"
   value       = aws_lambda_function.this.arn
 }
 
 output "invoke_arn" {
-  description = "Lambda invocation ARN"
+  description = "Invoke ARN of the Lambda function"
   value       = aws_lambda_function.this.invoke_arn
 }
 
 output "log_group_name" {
   description = "CloudWatch log group name"
-  value       = aws_cloudwatch_log_group.this.name
+  value       = "/aws/lambda/${var.function_name}"
 }

@@ -16,13 +16,10 @@
       }
     },
     {
-      "Sid": "ReadWriteOlistBronzeObjects",
+      "Sid": "ReadBronzeObjects",
       "Effect": "Allow",
-      "Action": [
-        "s3:GetObject",
-        "s3:PutObject"
-      ],
-      "Resource": "arn:aws:s3:::${bronze_bucket}/olist_ecommerce/*"
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::${bronze_bucket}/*"
     },
     {
       "Sid": "WriteFunctionLogs",

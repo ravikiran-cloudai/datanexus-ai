@@ -20,8 +20,9 @@ module "aws_budget_role" {
   }
 
   extra_policy_files = {
-    s3  = "s3-policy-${var.environment}.json"
-    iam = "iam-policy-${var.environment}.json"
+    s3     = "s3-policy-${var.environment}.json"
+    iam    = "iam-policy-${var.environment}.json"
+    lambda = "lambda-deploy-policy-${var.environment}.json"
   }
 
   policy_variables = {
@@ -103,3 +104,33 @@ module "github_artifact_role" {
     artifacts_bucket = "${var.project_name}-artifacts-${var.environment}"
   }
 }
+
+
+module "bronze_verify_lambda" {
+  source = "../../modules/lambda"
+
+  function_name = "${var.project_name}-bronze-verify-${var.environment}"
+
+  description = "Validates Olist Bronze source files and manifest"
+
+  execution_role_arn = module.lambda_bronze_verify_role.role_arn
+
+  runtime = "python3.12"
+  handler = "lambda_function.lambda_handler"
+
+  s3_bucket = "${var.project_name}-artifacts-${var.environment}"
+  s3_key    = var.bronze_verify_artifact_key
+
+  memory_size  = 256
+  timeout      = 60
+  architecture = "x86_64"
+
+  environment_variables = {
+    BRONZE_BUCKET = module.data_lake["bronze"].bucket_name
+  }
+
+  create_log_group   = true
+  log_retention_days = 7
+}
+
+
