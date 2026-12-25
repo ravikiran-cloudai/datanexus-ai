@@ -1,4 +1,4 @@
-name: Terraform AWS Authentication Check
+name: Terraform Deploy (dev)
 
 on:
   push:
