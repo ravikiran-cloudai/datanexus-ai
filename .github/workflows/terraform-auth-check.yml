@@ -4,9 +4,9 @@ on:
   push:
     branches:
       - develop
-    # paths:
-    #   - "infrastructure/terraform/**"
-    #   - ".github/workflows/terraform-auth-check.yml"
+    paths:
+      - "infrastructure/terraform/**"
+      - ".github/workflows/terraform-auth-check.yml"
 
   workflow_dispatch:
 
@@ -52,10 +52,21 @@ jobs:
         env:
           TF_VAR_aws_account_id: ${{ secrets.AWS_ACCOUNT_ID }}
         run: |
-          if terraform plan -input=false -no-color \
+          if terraform plan -input=false -no-color -out="$RUNNER_TEMP/dev.tfplan" \
             > "$RUNNER_TEMP/terraform-plan.log" 2>&1; then
             echo "Remote Terraform plan succeeded."
           else
             echo "::error::Terraform plan failed. Review the HCP Terraform run."
+            exit 1
+          fi
+
+      # Applies the exact plan made above. The job only runs on develop.
+      - name: Terraform Apply
+        run: |
+          if terraform apply -input=false -no-color "$RUNNER_TEMP/dev.tfplan" \
+            > "$RUNNER_TEMP/terraform-apply.log" 2>&1; then
+            echo "Remote Terraform apply succeeded."
+          else
+            echo "::error::Terraform apply failed. Review the HCP Terraform run."
             exit 1
           fi
