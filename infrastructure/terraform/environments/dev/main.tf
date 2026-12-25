@@ -140,3 +140,27 @@ module "silver_process_ecr" {
 
   repository_name = "${var.project_name}-silver-process-${var.environment}"
 }
+
+
+module "github_ecr_role" {
+  source = "../../modules/iam"
+
+  environment    = var.environment
+  role_name      = "${var.project_name}-github-ecr-${var.environment}"
+  aws_account_id = var.aws_account_id
+
+  role_description = "GitHub Actions role for publishing Docker images to ECR"
+
+  trust_policy_file = "github-artifact-trust-policy-${var.environment}.json"
+
+  permissions_policy_file = "github-ecr-publisher-policy-${var.environment}.json"
+
+  trust_policy_template_vars = {
+    aws_account_id = var.aws_account_id
+    github_subject = var.github_oidc_subject
+  }
+
+  policy_variables = {
+    ecr_repository_arn = module.silver_process_ecr.repository_arn
+  }
+}
