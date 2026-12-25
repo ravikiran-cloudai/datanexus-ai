@@ -1,0 +1,7 @@
+bootstrap/
+**/.terraform/
+**/*.tfstate*
+**/*.tfvars
+**/*.tfplan
+**/.env
+**/credentials.tfrc.json
