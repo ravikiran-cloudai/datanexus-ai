@@ -27,13 +27,15 @@ variable "handler" {
 }
 
 variable "s3_bucket" {
-  description = "Lambda deployment artifacts bucket"
+  description = "Lambda deployment artifacts bucket (Zip only)"
   type        = string
+  default     = null
 }
 
 variable "s3_key" {
-  description = "S3 object key of the deployment package"
+  description = "S3 object key of the deployment package (Zip only)"
   type        = string
+  default     = null
 }
 
 variable "s3_object_version" {
@@ -76,4 +78,31 @@ variable "log_retention_days" {
   description = "CloudWatch log retention in days"
   type        = number
   default     = 7
+}
+
+variable "package_type" {
+  description = "Lambda deployment package type"
+  type        = string
+  default     = "Zip"
+
+  validation {
+    condition = contains(
+      ["Zip", "Image"],
+      var.package_type
+    )
+
+    error_message = "Package type must be Zip or Image."
+  }
+}
+
+variable "image_uri" {
+  description = "ECR image URI for container-based Lambda"
+  type        = string
+  default     = null
+}
+
+variable "ephemeral_storage_size" {
+  description = "Lambda temporary storage size in MB"
+  type        = number
+  default     = 512
 }
