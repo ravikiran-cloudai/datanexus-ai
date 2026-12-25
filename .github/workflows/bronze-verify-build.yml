@@ -7,6 +7,7 @@ on:
     paths:
       - "lambdas/bronze_verify/**"
       - "tests/test_bronze_verify.py"
+      - "tests/unit/test_bronze_verify_handler.py"
       - ".github/workflows/bronze-verify-build.yml"
 
   workflow_dispatch:
@@ -34,7 +35,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies
+      - name: Install Lambda Dependencies
         run: |
           mkdir -p build dist
 
@@ -42,11 +43,17 @@ jobs:
             -r lambdas/bronze_verify/requirements.txt \
             --target build/
 
-      - name: Run unit tests
+      - name: Install Test Dependencies
         run: |
-          python -m unittest discover \
-            -s tests \
-            -p "test_bronze_verify.py" \
+          python -m pip install pytest==9.2.0
+
+      - name: Run Unit Tests
+        run: |
+          export PYTHONPATH="$PWD/build${PYTHONPATH:+:$PYTHONPATH}"
+
+          python -m pytest \
+            tests/test_bronze_verify.py \
+            tests/unit/test_bronze_verify_handler.py \
             -v
 
       - name: Package Lambda code
