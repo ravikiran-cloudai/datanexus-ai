@@ -24,3 +24,12 @@ resource "aws_iam_role_policy" "this" {
   role   = aws_iam_role.this.id
   policy = templatefile("${local.policy_dir}/${var.permissions_policy_file}", local.policy_values)
 }
+
+# One inline policy per extra file, so each area keeps its own policy.
+resource "aws_iam_role_policy" "extra" {
+  for_each = var.extra_policy_files
+
+  name   = "${var.role_name}-${each.key}"
+  role   = aws_iam_role.this.id
+  policy = templatefile("${local.policy_dir}/${each.value}", local.policy_values)
+}

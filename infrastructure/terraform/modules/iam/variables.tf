@@ -40,3 +40,9 @@ variable "policy_variables" {
   type        = map(string)
   default     = {}
 }
+
+variable "extra_policy_files" {
+  description = "Additional permissions policy JSON filenames, keyed by a short name"
+  type        = map(string)
+  default     = {}
+}
