@@ -6,7 +6,7 @@ on:
       - develop
     paths:
       - "infrastructure/terraform/**"
-      - ".github/workflows/terraform-auth-check.yml"
+      - ".github/workflows/terraform-deploy-dev.yml"
 
   workflow_dispatch:
 
