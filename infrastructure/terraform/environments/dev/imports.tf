@@ -1,0 +1,11 @@
+# The role and its policy were created outside Terraform, so they are
+# imported instead of created.
+import {
+  to = module.aws_budget_role.aws_iam_role.this
+  id = local.role_name
+}
+
+import {
+  to = module.aws_budget_role.aws_iam_role_policy.this
+  id = "${local.role_name}:${local.role_name}-permissions"
+}

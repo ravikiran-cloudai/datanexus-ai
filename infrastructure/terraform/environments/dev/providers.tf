@@ -4,7 +4,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project     = "datanexus-ai"
+      Project     = var.project_name
       Environment = "dev"
       ManagedBy   = "terraform"
     }

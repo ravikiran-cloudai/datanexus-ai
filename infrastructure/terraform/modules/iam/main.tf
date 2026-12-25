@@ -1,0 +1,26 @@
+locals {
+  policy_dir = "${path.module}/policies/${var.environment}"
+
+  # Values that replace the ${...} placeholders in the policy files.
+  policy_values = merge(var.policy_variables, {
+    aws_account_id = var.aws_account_id
+    role_name      = var.role_name
+  })
+}
+
+resource "aws_iam_role" "this" {
+  name        = var.role_name
+  description = var.role_description
+
+  assume_role_policy = templatefile("${local.policy_dir}/${var.trust_policy_file}", local.policy_values)
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "aws_iam_role_policy" "this" {
+  name   = "${var.role_name}-permissions"
+  role   = aws_iam_role.this.id
+  policy = templatefile("${local.policy_dir}/${var.permissions_policy_file}", local.policy_values)
+}
