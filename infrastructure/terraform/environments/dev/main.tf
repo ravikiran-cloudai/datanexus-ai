@@ -164,3 +164,28 @@ module "github_ecr_role" {
     ecr_repository_arn = module.silver_process_ecr.repository_arn
   }
 }
+
+
+module "silver_process_role" {
+  source = "../../modules/iam"
+
+  environment    = var.environment
+  aws_account_id = var.aws_account_id
+
+  role_name = "${var.project_name}-silver-process-exec-${var.environment}"
+
+  role_description = "Execution role for Silver processing Lambda"
+
+  trust_policy_file       = "silver-process-trust-policy-${var.environment}.json"
+  permissions_policy_file = "silver-process-permissions-policy-${var.environment}.json"
+
+  policy_variables = {
+    aws_account_id     = var.aws_account_id
+    aws_region         = "ca-central-1"
+    bronze_bucket      = "${var.project_name}-lake-bronze-${var.environment}"
+    silver_bucket      = "${var.project_name}-lake-silver-${var.environment}"
+    function_name      = "${var.project_name}-silver-process-${var.environment}"
+    ecr_repository_arn = module.silver_process_ecr.repository_arn
+  }
+}
+

@@ -41,6 +41,17 @@
       }
     },
     {
+      "Sid": "PassSilverProcessExecutionRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::${aws_account_id}:role/datanexus-ai-silver-process-exec-dev",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "lambda.amazonaws.com"
+        }
+      }
+    },
+    {
       "Sid": "ManageBronzeVerificationLogGroup",
       "Effect": "Allow",
       "Action": [
