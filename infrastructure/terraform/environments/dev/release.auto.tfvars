@@ -1,1 +1,2 @@
-bronze_verify_artifact_key = "lambda/bronze-verify/811129386660960d70dbad1a979c9e22705b62ed/51738363880-1/function.zip"
+bronze_verify_artifact_key  = "lambda/bronze-verify/811129386660960d70dbad1a979c9e22705b62ed/51738363880-1/function.zip"
+silver_process_image_digest = "sha256:71500df70636670bcef67f84d0bb6fcce141ef04d5abf357f8ec950d290f1702"

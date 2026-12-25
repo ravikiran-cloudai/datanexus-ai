@@ -2,7 +2,7 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "ManageBronzeVerificationLambda",
+      "Sid": "ManageLambdaFunctions",
       "Effect": "Allow",
       "Action": [
         "lambda:CreateFunction",
@@ -18,7 +18,10 @@
         "lambda:TagResource",
         "lambda:UntagResource"
       ],
-      "Resource": "arn:aws:lambda:ca-central-1:${aws_account_id}:function:datanexus-ai-bronze-verify-dev"
+      "Resource": [
+        "arn:aws:lambda:ca-central-1:${aws_account_id}:function:datanexus-ai-bronze-verify-dev",
+        "arn:aws:lambda:ca-central-1:${aws_account_id}:function:datanexus-ai-silver-process-dev"
+      ]
     },
     {
       "Sid": "ReadBronzeVerificationArtifacts",
@@ -52,7 +55,7 @@
       }
     },
     {
-      "Sid": "ManageBronzeVerificationLogGroup",
+      "Sid": "ManageLambdaLogGroups",
       "Effect": "Allow",
       "Action": [
         "logs:CreateLogGroup",
@@ -66,7 +69,9 @@
       ],
       "Resource": [
         "arn:aws:logs:ca-central-1:${aws_account_id}:log-group:/aws/lambda/datanexus-ai-bronze-verify-dev",
-        "arn:aws:logs:ca-central-1:${aws_account_id}:log-group:/aws/lambda/datanexus-ai-bronze-verify-dev:*"
+        "arn:aws:logs:ca-central-1:${aws_account_id}:log-group:/aws/lambda/datanexus-ai-bronze-verify-dev:*",
+        "arn:aws:logs:ca-central-1:${aws_account_id}:log-group:/aws/lambda/datanexus-ai-silver-process-dev",
+        "arn:aws:logs:ca-central-1:${aws_account_id}:log-group:/aws/lambda/datanexus-ai-silver-process-dev:*"
       ]
     },
     {

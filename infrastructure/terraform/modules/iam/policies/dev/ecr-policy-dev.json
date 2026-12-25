@@ -15,6 +15,17 @@
         "ecr:PutImageScanningConfiguration"
       ],
       "Resource": "arn:aws:ecr:ca-central-1:${aws_account_id}:repository/datanexus-ai-silver-process-dev"
+    },
+    {
+      "Sid": "UseSilverProcessImage",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:BatchGetImage",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:GetRepositoryPolicy",
+        "ecr:SetRepositoryPolicy"
+      ],
+      "Resource": "arn:aws:ecr:ca-central-1:${aws_account_id}:repository/datanexus-ai-silver-process-dev"
     }
   ]
 }

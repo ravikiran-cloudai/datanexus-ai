@@ -189,3 +189,27 @@ module "silver_process_role" {
   }
 }
 
+
+module "silver_process_lambda" {
+  source = "../../modules/lambda"
+
+  function_name = "${var.project_name}-silver-process-${var.environment}"
+  description   = "Processes Bronze CSV into Silver Parquet"
+
+  execution_role_arn = module.silver_process_role.role_arn
+
+  package_type = "Image"
+
+  image_uri = "${module.silver_process_ecr.repository_url}@${var.silver_process_image_digest}"
+
+  memory_size            = 2048
+  timeout                = 300
+  ephemeral_storage_size = 1024
+
+  log_retention_days = 7
+
+  environment_variables = {
+    BRONZE_BUCKET = "${var.project_name}-lake-bronze-${var.environment}"
+    SILVER_BUCKET = "${var.project_name}-lake-silver-${var.environment}"
+  }
+}
