@@ -3,7 +3,7 @@ name: Terraform AWS Authentication Check
 on:
   push:
     branches:
-      - main
+      - develop
     # paths:
     #   - "infrastructure/terraform/**"
     #   - ".github/workflows/terraform-auth-check.yml"
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   terraform-plan:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     environment: dev
 
