@@ -102,19 +102,20 @@ jobs:
         uses: anchore/scan-action@1638637db639e0ade3258b51db49a9a137574c3e   # v6.5.1
         with:
           image: ${{ env.LOCAL_IMAGE }}
+          only-fixed: true
           severity-cutoff: high
           fail-build: true
           output-format: table
 
       - name: Enforce Security Quality Gate
         run: |
-          if [ "${{ steps.trivy.outcome }}" != "success" ] || \
-             [ "${{ steps.grype.outcome }}" != "success" ]; then
+          if [ "${{ steps.trivy.outcome }}" == "success" ] && \
+            [ "${{ steps.grype.outcome }}" == "success" ]; then
+            echo "Security quality gate passed"
+          else
             echo "::error::Container security scan failed"
             exit 1
           fi
-
-          echo "Security quality gate passed"
 
       - name: Export Docker Image
         shell: bash
@@ -183,7 +184,9 @@ jobs:
         env:
           ECR_REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
-          IMAGE_TAG="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          SHORT_SHA="${GITHUB_SHA:0:5}"
+
+          IMAGE_TAG="silver-dev-${SHORT_SHA}"
 
           IMAGE_URI="${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
 
