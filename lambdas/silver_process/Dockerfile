@@ -1,5 +1,8 @@
 FROM public.ecr.aws/lambda/python:3.12
 
+# Apply security updates to the base image
+RUN dnf upgrade -y --releasever=latest && dnf clean all
+
 # Install Lambda runtime dependencies
 COPY lambdas/silver_process/requirements.txt ${LAMBDA_TASK_ROOT}/requirements.txt
 
