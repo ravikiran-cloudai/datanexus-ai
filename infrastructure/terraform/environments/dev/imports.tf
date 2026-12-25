@@ -14,3 +14,8 @@ import {
   to = module.aws_budget_role.aws_iam_role_policy.extra["s3"]
   id = "${local.role_name}:${local.role_name}-s3"
 }
+
+import {
+  to = module.aws_budget_role.aws_iam_role_policy.extra["iam"]
+  id = "${local.role_name}:${local.role_name}-iam"
+}

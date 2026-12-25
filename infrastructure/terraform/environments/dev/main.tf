@@ -16,7 +16,8 @@ module "aws_budget_role" {
   permissions_policy_file = "budget-policy-${var.environment}.json"
 
   extra_policy_files = {
-    s3 = "s3-policy-${var.environment}.json"
+    s3  = "s3-policy-${var.environment}.json"
+    iam = "iam-policy-${var.environment}.json"
   }
 
   policy_variables = {
@@ -47,4 +48,23 @@ module "data_lake" {
   data_layer  = each.key
 
   noncurrent_retention_days = 30
+}
+
+module "lambda_bronze_verify_role" {
+  source = "../../modules/iam"
+
+  environment    = var.environment
+  role_name      = "${var.project_name}-bronze-verify-exec-${var.environment}"
+  aws_account_id = var.aws_account_id
+
+  role_description = "Execution role for the bronze verify Lambda"
+
+  trust_policy_file       = "lambda-trust-policy-${var.environment}.json"
+  permissions_policy_file = "lambda-bronze-verify-policy-${var.environment}.json"
+
+  policy_variables = {
+    aws_region    = "ca-central-1"
+    bronze_bucket = "${var.project_name}-lake-bronze-${var.environment}"
+    function_name = "${var.project_name}-bronze-verify-${var.environment}"
+  }
 }
