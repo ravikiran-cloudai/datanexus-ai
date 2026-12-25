@@ -49,19 +49,35 @@ jobs:
         run: terraform validate
 
       - name: Terraform Plan
+        id: plan
         env:
           TF_VAR_aws_account_id: ${{ secrets.AWS_ACCOUNT_ID }}
         run: |
-          if terraform plan -input=false -no-color -out="$RUNNER_TEMP/dev.tfplan" \
-            > "$RUNNER_TEMP/terraform-plan.log" 2>&1; then
-            echo "Remote Terraform plan succeeded."
-          else
-            echo "::error::Terraform plan failed. Review the HCP Terraform run."
-            exit 1
-          fi
+          # Exit codes: 0 = no changes, 2 = changes to apply, anything else = error
+          code=0
+          terraform plan -input=false -no-color -detailed-exitcode \
+            -out="$RUNNER_TEMP/dev.tfplan" \
+            > "$RUNNER_TEMP/terraform-plan.log" 2>&1 || code=$?
 
-      # Applies the exact plan made above. The job only runs on develop.
+          case "$code" in
+            0)
+              echo "Plan succeeded: no changes to apply."
+              echo "changes=false" >> "$GITHUB_OUTPUT"
+              ;;
+            2)
+              echo "Plan succeeded: changes to apply."
+              echo "changes=true" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error::Terraform plan failed. Review the HCP Terraform run."
+              exit 1
+              ;;
+          esac
+
+      # Applies the exact plan made above. Skipped when there is nothing to change,
+      # because Terraform refuses to apply an empty saved plan.
       - name: Terraform Apply
+        if: steps.plan.outputs.changes == 'true'
         run: |
           if terraform apply -input=false -no-color "$RUNNER_TEMP/dev.tfplan" \
             > "$RUNNER_TEMP/terraform-apply.log" 2>&1; then
