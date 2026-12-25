@@ -213,3 +213,10 @@ module "silver_process_lambda" {
     SILVER_BUCKET = "${var.project_name}-lake-silver-${var.environment}"
   }
 }
+
+
+module "gold_process_ecr" {
+  source = "../../modules/ecr"
+
+  repository_name = "${var.project_name}-gold-process-${var.environment}"
+}

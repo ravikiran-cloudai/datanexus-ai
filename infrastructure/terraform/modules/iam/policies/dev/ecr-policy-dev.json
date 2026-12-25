@@ -2,7 +2,7 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "ManageSilverProcessECR",
+      "Sid": "ManageProcessRepositories",
       "Effect": "Allow",
       "Action": [
         "ecr:CreateRepository",
@@ -14,10 +14,13 @@
         "ecr:PutImageTagMutability",
         "ecr:PutImageScanningConfiguration"
       ],
-      "Resource": "arn:aws:ecr:ca-central-1:${aws_account_id}:repository/datanexus-ai-silver-process-dev"
+      "Resource": [
+        "arn:aws:ecr:ca-central-1:${aws_account_id}:repository/datanexus-ai-silver-process-dev",
+        "arn:aws:ecr:ca-central-1:${aws_account_id}:repository/datanexus-ai-gold-process-dev"
+      ]
     },
     {
-      "Sid": "UseSilverProcessImage",
+      "Sid": "UseProcessImages",
       "Effect": "Allow",
       "Action": [
         "ecr:BatchGetImage",
@@ -25,7 +28,10 @@
         "ecr:GetRepositoryPolicy",
         "ecr:SetRepositoryPolicy"
       ],
-      "Resource": "arn:aws:ecr:ca-central-1:${aws_account_id}:repository/datanexus-ai-silver-process-dev"
+      "Resource": [
+        "arn:aws:ecr:ca-central-1:${aws_account_id}:repository/datanexus-ai-silver-process-dev",
+        "arn:aws:ecr:ca-central-1:${aws_account_id}:repository/datanexus-ai-gold-process-dev"
+      ]
     }
   ]
 }
