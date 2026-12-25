@@ -1,0 +1,30 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListOlistSourceObjects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket"
+      ],
+      "Resource": "arn:aws:s3:::datanexus-ai-lake-bronze-dev",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "olist_ecommerce",
+            "olist_ecommerce/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "UploadAndVerifyOlistObjects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject"
+      ],
+      "Resource": "arn:aws:s3:::datanexus-ai-lake-bronze-dev/olist_ecommerce/*"
+    }
+  ]
+}
