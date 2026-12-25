@@ -1,0 +1,15 @@
+.git
+.vscode
+.env
+.env.*
+data/
+storage/
+uploads/
+mlruns/
+artifacts/
+build/
+dist/
+node_modules/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/

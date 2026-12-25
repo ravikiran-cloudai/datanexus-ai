@@ -1,0 +1,213 @@
+name: Silver Lambda Image Publish
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - "lambdas/silver_process/**"
+      - "scripts/clean_olist.py"
+      - "scripts/olist_contracts.py"
+      - "scripts/validate_olist.py"
+      - "contracts/olist/**"
+      - "tests/**"
+      - ".github/workflows/silver-image-publish.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ca-central-1
+  ECR_REPOSITORY: datanexus-ai-silver-process-dev
+  LOCAL_IMAGE: datanexus-ai-silver-process:ci
+  
+
+jobs:
+
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Verify Docker Environment
+        run: |
+          docker --version
+          docker buildx version
+          docker compose version
+          docker info
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build Docker image
+        run: |
+          docker buildx build \
+            --platform linux/amd64 \
+            --provenance=false \
+            --load \
+            -f lambdas/silver_process/Dockerfile \
+            -t "$LOCAL_IMAGE" \
+            .
+
+      - name: Run Transformation Tests
+        run: |
+          test -f tests/test_olist_silver.py
+          test -f tests/test_olist_yaml_validation.py
+
+          docker run --rm \
+            --network none \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/tests,target=/var/task/tests,readonly" \
+            --entrypoint python \
+            "$LOCAL_IMAGE" \
+            -m unittest discover \
+            -s /var/task/tests \
+            -p "test_olist*.py" \
+            -v
+
+      - name: Run Silver Lambda Integration Tests
+        run: |
+          test -f tests/test_silver_lambda_local.py
+
+          docker run --rm \
+            --network none \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/tests,target=/var/task/tests,readonly" \
+            --entrypoint python \
+            "$LOCAL_IMAGE" \
+            -m unittest discover \
+            -s /var/task/tests \
+            -p "test_silver_lambda_local.py" \
+            -v
+
+      - name: Trivy Security Scan
+        id: trivy
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0
+        with:
+          image-ref: ${{ env.LOCAL_IMAGE }}
+          scan-type: image
+          scanners: vuln,secret
+          vuln-type: os,library
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: '1'
+
+      - name: Grype Security Scan
+        id: grype
+        continue-on-error: true
+        uses: anchore/scan-action@1638637db639e0ade3258b51db49a9a137574c3e   # v6.5.1
+        with:
+          image: ${{ env.LOCAL_IMAGE }}
+          severity-cutoff: high
+          fail-build: true
+          output-format: table
+
+      - name: Enforce Security Quality Gate
+        run: |
+          if [ "${{ steps.trivy.outcome }}" != "success" ] || \
+             [ "${{ steps.grype.outcome }}" != "success" ]; then
+            echo "::error::Container security scan failed"
+            exit 1
+          fi
+
+          echo "Security quality gate passed"
+
+      - name: Export Docker Image
+        shell: bash
+        run: |
+          mkdir -p dist
+
+          docker save "$LOCAL_IMAGE" \
+            | gzip -1 > dist/silver-image.tar.gz
+
+          cd dist
+          sha256sum silver-image.tar.gz > silver-image.sha256
+
+      - name: Save Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: silver-image-${{ github.run_id }}
+          path: |
+            dist/silver-image.tar.gz
+            dist/silver-image.sha256
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: true
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/develop'
+
+    runs-on: ubuntu-latest
+    environment: dev
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+
+      - name: Download Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: silver-image-${{ github.run_id }}
+          path: dist
+
+      - name: Validate Image Checksum
+        run: |
+          cd dist
+          sha256sum -c silver-image.sha256
+
+      - name: Load Docker Image
+        run: |
+          docker load --input dist/silver-image.tar.gz
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/datanexus-ai-github-ecr-dev
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Publish Image to Amazon ECR
+        id: publish
+        env:
+          ECR_REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          IMAGE_TAG="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+          IMAGE_URI="${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
+
+          docker tag "$LOCAL_IMAGE" "$IMAGE_URI"
+
+          docker push "$IMAGE_URI"
+
+          IMAGE_DIGEST=$(aws ecr describe-images \
+            --repository-name "$ECR_REPOSITORY" \
+            --image-ids imageTag="$IMAGE_TAG" \
+            --query 'imageDetails[0].imageDigest' \
+            --output text)
+
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+
+          RELEASE_URI="${ECR_REGISTRY}/${ECR_REPOSITORY}@${IMAGE_DIGEST}"
+
+          echo "image_uri=$RELEASE_URI" >> "$GITHUB_OUTPUT"
+
+          echo "### Silver Lambda Image Published" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Image tag: $IMAGE_TAG" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Image URI: $RELEASE_URI" \
+            >> "$GITHUB_STEP_SUMMARY"
