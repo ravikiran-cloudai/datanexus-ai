@@ -24,3 +24,8 @@ import {
   to = module.aws_budget_role.aws_iam_role_policy.extra["lambda"]
   id = "${local.role_name}:${local.role_name}-lambda"
 }
+
+import {
+  to = module.aws_budget_role.aws_iam_role_policy.extra["ecr"]
+  id = "${local.role_name}:${local.role_name}-ecr"
+}

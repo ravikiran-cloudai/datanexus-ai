@@ -23,6 +23,7 @@ module "aws_budget_role" {
     s3     = "s3-policy-${var.environment}.json"
     iam    = "iam-policy-${var.environment}.json"
     lambda = "lambda-deploy-policy-${var.environment}.json"
+    ecr    = "ecr-policy-${var.environment}.json"
   }
 
   policy_variables = {
@@ -134,3 +135,8 @@ module "bronze_verify_lambda" {
 }
 
 
+module "silver_process_ecr" {
+  source = "../../modules/ecr"
+
+  repository_name = "${var.project_name}-silver-process-${var.environment}"
+}
