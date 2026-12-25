@@ -1,0 +1,144 @@
+name: Bronze Verify Lambda Build
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - "lambdas/bronze_verify/**"
+      - "tests/test_bronze_verify.py"
+      - ".github/workflows/bronze-verify-build.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ca-central-1
+  ARTIFACT_BUCKET: datanexus-ai-artifacts-dev
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          mkdir -p build dist
+
+          python -m pip install \
+            -r lambdas/bronze_verify/requirements.txt \
+            --target build/
+
+      - name: Run unit tests
+        run: |
+          python -m unittest discover \
+            -s tests \
+            -p "test_bronze_verify.py" \
+            -v
+
+      - name: Package Lambda code
+        run: |
+          cp lambdas/bronze_verify/lambda_function.py build/
+          cp lambdas/bronze_verify/verification.py build/
+
+          cd build
+          python -c "import lambda_function; assert callable(lambda_function.lambda_handler)"
+
+          zip -rq ../dist/function.zip . \
+            -x "*.pyc" "*/__pycache__/*"
+
+      - name: Generate checksum
+        run: |
+          cd dist
+          sha256sum function.zip > checksum.sha256
+
+      - name: Save build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: bronze-verify
+          path: dist/
+          retention-days: 3
+          overwrite: true
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    environment: dev
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: bronze-verify
+          path: dist/
+
+      - name: Validate package checksum
+        run: |
+          cd dist
+          sha256sum --check checksum.sha256
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/datanexus-ai-github-artifact-dev
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
+
+      - name: Publish Lambda package to S3
+        run: |
+          ARTIFACT_KEY="lambda/bronze-verify/${GITHUB_SHA}/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/function.zip"
+
+          LOCAL_SHA=$(openssl dgst -sha256 -binary \
+            dist/function.zip | openssl base64 -A)
+
+          VERSION_ID=$(aws s3api put-object \
+            --bucket "$ARTIFACT_BUCKET" \
+            --key "$ARTIFACT_KEY" \
+            --body dist/function.zip \
+            --content-type application/zip \
+            --checksum-algorithm SHA256 \
+            --checksum-sha256 "$LOCAL_SHA" \
+            --if-none-match "*" \
+            --query VersionId \
+            --output text)
+
+          test -n "$VERSION_ID"
+          test "$VERSION_ID" != "None"
+          test "$VERSION_ID" != "null"
+
+          S3_SHA=$(aws s3api head-object \
+            --bucket "$ARTIFACT_BUCKET" \
+            --key "$ARTIFACT_KEY" \
+            --version-id "$VERSION_ID" \
+            --checksum-mode ENABLED \
+            --query ChecksumSHA256 \
+            --output text)
+
+          test "$LOCAL_SHA" = "$S3_SHA"
+
+          echo "Artifact published and verified successfully"
+
+          echo "### Lambda deployment artifact" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Bucket: $ARTIFACT_BUCKET" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Key: $ARTIFACT_KEY" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Version ID: $VERSION_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "- SHA-256 verification: PASS" >> "$GITHUB_STEP_SUMMARY"
