@@ -15,6 +15,10 @@ module "aws_budget_role" {
   trust_policy_file       = "tfc-trust-policy-${var.environment}.json"
   permissions_policy_file = "budget-policy-${var.environment}.json"
 
+  trust_policy_template_vars = {
+    aws_account_id = var.aws_account_id
+  }
+
   extra_policy_files = {
     s3  = "s3-policy-${var.environment}.json"
     iam = "iam-policy-${var.environment}.json"
@@ -75,5 +79,27 @@ module "lambda_bronze_verify_role" {
     aws_region    = "ca-central-1"
     bronze_bucket = "${var.project_name}-lake-bronze-${var.environment}"
     function_name = "${var.project_name}-bronze-verify-${var.environment}"
+  }
+}
+
+module "github_artifact_role" {
+  source = "../../modules/iam"
+
+  environment    = var.environment
+  role_name      = "${var.project_name}-github-artifact-${var.environment}"
+  aws_account_id = var.aws_account_id
+
+  role_description = "GitHub Actions role for publishing Lambda packages"
+
+  trust_policy_file       = "github-artifact-trust-policy-${var.environment}.json"
+  permissions_policy_file = "github-artifact-publisher-policy-${var.environment}.json"
+
+  trust_policy_template_vars = {
+    aws_account_id = var.aws_account_id
+    github_subject = var.github_oidc_subject
+  }
+
+  policy_variables = {
+    artifacts_bucket = "${var.project_name}-artifacts-${var.environment}"
   }
 }

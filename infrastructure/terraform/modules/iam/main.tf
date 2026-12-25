@@ -12,7 +12,13 @@ resource "aws_iam_role" "this" {
   name        = var.role_name
   description = var.role_description
 
-  assume_role_policy = templatefile("${local.policy_dir}/${var.trust_policy_file}", local.policy_values)
+  # Trust policies with ${...} placeholders must be given trust_policy_template_vars.
+  assume_role_policy = length(var.trust_policy_template_vars) > 0 ? templatefile(
+    "${path.module}/policies/${var.environment}/${var.trust_policy_file}",
+    var.trust_policy_template_vars
+    ) : file(
+    "${path.module}/policies/${var.environment}/${var.trust_policy_file}"
+  )
 
   lifecycle {
     prevent_destroy = true

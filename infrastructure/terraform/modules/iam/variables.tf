@@ -46,3 +46,9 @@ variable "extra_policy_files" {
   type        = map(string)
   default     = {}
 }
+
+variable "trust_policy_template_vars" {
+  description = "Variables for the trust policy template; required if the file has placeholders"
+  type        = map(string)
+  default     = {}
+}

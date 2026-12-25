@@ -29,3 +29,7 @@ variable "project_name" {
   default     = "datanexus-ai"
 }
 
+variable "github_oidc_subject" {
+  description = "Authorized GitHub Actions OIDC subject"
+  type        = string
+}
