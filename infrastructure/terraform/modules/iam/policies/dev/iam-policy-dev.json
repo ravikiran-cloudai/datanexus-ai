@@ -2,7 +2,7 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "ManageBronzeVerifyRole",
+      "Sid": "ManageProjectRoles",
       "Effect": "Allow",
       "Action": [
         "iam:CreateRole",
@@ -20,7 +20,22 @@
         "iam:ListAttachedRolePolicies",
         "iam:ListInstanceProfilesForRole"
       ],
-      "Resource": "arn:aws:iam::${aws_account_id}:role/datanexus-ai-bronze-verify-exec-dev"
+      "Resource": "arn:aws:iam::${aws_account_id}:role/datanexus-ai*"
+    },
+    {
+      "Sid": "DenyChangingOwnRole",
+      "Effect": "Deny",
+      "Action": [
+        "iam:DeleteRole",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::${aws_account_id}:role/${role_name}"
     }
   ]
 }
