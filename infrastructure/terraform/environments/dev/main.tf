@@ -50,6 +50,15 @@ module "data_lake" {
   noncurrent_retention_days = 30
 }
 
+module "artifacts" {
+  source = "../../modules/s3"
+
+  bucket_name = "${var.project_name}-artifacts-${var.environment}"
+  data_layer  = "artifacts"
+
+  noncurrent_retention_days = 30
+}
+
 module "lambda_bronze_verify_role" {
   source = "../../modules/iam"
 

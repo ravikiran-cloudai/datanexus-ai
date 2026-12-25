@@ -28,7 +28,8 @@
       "Resource": [
         "arn:aws:s3:::datanexus-ai-lake-bronze-dev",
         "arn:aws:s3:::datanexus-ai-lake-silver-dev",
-        "arn:aws:s3:::datanexus-ai-lake-gold-dev"
+        "arn:aws:s3:::datanexus-ai-lake-gold-dev",
+        "arn:aws:s3:::datanexus-ai-*-dev"
       ]
     }
   ]

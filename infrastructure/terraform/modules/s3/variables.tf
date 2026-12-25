@@ -8,8 +8,8 @@ variable "data_layer" {
   type        = string
 
   validation {
-    condition     = contains(["bronze", "silver", "gold"], var.data_layer)
-    error_message = "Data layer must be bronze, silver or gold."
+    condition     = contains(["bronze", "silver", "gold", "artifacts"], var.data_layer)
+    error_message = "Data layer must be bronze, silver, gold or artifacts."
   }
 }
 
