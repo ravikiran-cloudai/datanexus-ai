@@ -307,6 +307,8 @@ module "olist_pipeline_exec_role" {
     silver_lambda_arn = "arn:aws:lambda:ca-central-1:${var.aws_account_id}:function:${var.project_name}-silver-process-${var.environment}"
 
     gold_lambda_arn = "arn:aws:lambda:ca-central-1:${var.aws_account_id}:function:${var.project_name}-gold-process-${var.environment}"
+
+    alerts_topic_arn = module.pipeline_alerts.topic_arn
   }
 }
 
@@ -340,6 +342,8 @@ module "olist_pipeline" {
     silver_lambda_arn = "arn:aws:lambda:ca-central-1:${var.aws_account_id}:function:${var.project_name}-silver-process-${var.environment}"
 
     gold_lambda_arn = "arn:aws:lambda:ca-central-1:${var.aws_account_id}:function:${var.project_name}-gold-process-${var.environment}"
+
+    alerts_topic_arn = module.pipeline_alerts.topic_arn
   }
 
   log_retention_days = 7
@@ -348,5 +352,8 @@ module "olist_pipeline" {
     Project     = var.project_name
     Environment = var.environment
   }
+
+  # Wait for the role's permissions, not only the role itself.
+  depends_on = [module.olist_pipeline_exec_role]
 }
 

@@ -14,6 +14,12 @@
             ]
         },
         {
+            "Sid": "PublishPipelineAlerts",
+            "Effect": "Allow",
+            "Action": "sns:Publish",
+            "Resource": "${alerts_topic_arn}"
+        },
+        {
             "Sid": "StepFunctionsCloudWatchLogging",
             "Effect": "Allow",
             "Action": [

@@ -32,8 +32,8 @@
                     "ErrorEquals": [
                         "States.ALL"
                     ],
-                    "ResultPath": "$.error",
-                    "Next": "BronzeFailed"
+                    "ResultPath": "$",
+                    "Next": "NotifyBronzeFailure"
                 }
             ],
             "Next": "CheckBronzeStatus"
@@ -68,7 +68,38 @@
                     "Next": "SilverProcess"
                 }
             ],
-            "Default": "BronzeFailed"
+            "Default": "NotifyBronzeFailure"
+        },
+
+        "NotifyBronzeFailure": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::sns:publish",
+            "Parameters": {
+                "TopicArn": "${alerts_topic_arn}",
+                "Subject": "DataNexus dev: Bronze step failed",
+                "Message.$": "States.Format('The Bronze step of the Olist pipeline failed.\n\nRun: {}\nStarted: {}\n\nDetails:\n{}', $$.Execution.Name, $$.Execution.StartTime, States.JsonToString($))"
+            },
+            "ResultPath": null,
+            "Retry": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "IntervalSeconds": 2,
+                    "MaxAttempts": 2,
+                    "BackoffRate": 2
+                }
+            ],
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": null,
+                    "Next": "BronzeFailed"
+                }
+            ],
+            "Next": "BronzeFailed"
         },
 
         "BronzeFailed": {
@@ -103,8 +134,8 @@
                     "ErrorEquals": [
                         "States.ALL"
                     ],
-                    "ResultPath": "$.error",
-                    "Next": "SilverFailed"
+                    "ResultPath": "$",
+                    "Next": "NotifySilverFailure"
                 }
             ],
             "Next": "CheckSilverStatus"
@@ -139,7 +170,38 @@
                     "Next": "GoldProcess"
                 }
             ],
-            "Default": "SilverFailed"
+            "Default": "NotifySilverFailure"
+        },
+
+        "NotifySilverFailure": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::sns:publish",
+            "Parameters": {
+                "TopicArn": "${alerts_topic_arn}",
+                "Subject": "DataNexus dev: Silver step failed",
+                "Message.$": "States.Format('The Silver step of the Olist pipeline failed.\n\nRun: {}\nStarted: {}\n\nDetails:\n{}', $$.Execution.Name, $$.Execution.StartTime, States.JsonToString($))"
+            },
+            "ResultPath": null,
+            "Retry": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "IntervalSeconds": 2,
+                    "MaxAttempts": 2,
+                    "BackoffRate": 2
+                }
+            ],
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": null,
+                    "Next": "SilverFailed"
+                }
+            ],
+            "Next": "SilverFailed"
         },
 
         "SilverFailed": {
@@ -174,8 +236,8 @@
                     "ErrorEquals": [
                         "States.ALL"
                     ],
-                    "ResultPath": "$.error",
-                    "Next": "GoldFailed"
+                    "ResultPath": "$",
+                    "Next": "NotifyGoldFailure"
                 }
             ],
             "Next": "CheckGoldStatus"
@@ -206,7 +268,38 @@
                     "Next": "PipelineSucceeded"
                 }
             ],
-            "Default": "GoldFailed"
+            "Default": "NotifyGoldFailure"
+        },
+
+        "NotifyGoldFailure": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::sns:publish",
+            "Parameters": {
+                "TopicArn": "${alerts_topic_arn}",
+                "Subject": "DataNexus dev: Gold step failed",
+                "Message.$": "States.Format('The Gold step of the Olist pipeline failed.\n\nRun: {}\nStarted: {}\n\nDetails:\n{}', $$.Execution.Name, $$.Execution.StartTime, States.JsonToString($))"
+            },
+            "ResultPath": null,
+            "Retry": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "IntervalSeconds": 2,
+                    "MaxAttempts": 2,
+                    "BackoffRate": 2
+                }
+            ],
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": null,
+                    "Next": "GoldFailed"
+                }
+            ],
+            "Next": "GoldFailed"
         },
 
         "GoldFailed": {
