@@ -23,6 +23,17 @@
       "Resource": "arn:aws:iam::${aws_account_id}:role/datanexus-ai*"
     },
     {
+      "Sid": "PassOlistStepFunctionsRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::${aws_account_id}:role/datanexus-ai-olist-pipeline-exec-dev",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "states.amazonaws.com"
+        }
+      }
+    },
+    {
       "Sid": "DenyChangingOwnRole",
       "Effect": "Deny",
       "Action": [

@@ -132,6 +132,9 @@ module "bronze_verify_lambda" {
 
   create_log_group   = true
   log_retention_days = 7
+
+  # Create the role and its permissions before the function
+  depends_on = [module.lambda_bronze_verify_role]
 }
 
 
@@ -213,6 +216,9 @@ module "silver_process_lambda" {
     BRONZE_BUCKET = "${var.project_name}-lake-bronze-${var.environment}"
     SILVER_BUCKET = "${var.project_name}-lake-silver-${var.environment}"
   }
+
+  # Create the role and its permissions before the function
+  depends_on = [module.silver_process_role]
 }
 
 
@@ -272,4 +278,32 @@ module "gold_process_lambda" {
 
   # Create the role and its permissions before the function
   depends_on = [module.gold_process_exec_role]
+}
+
+
+module "olist_pipeline_exec_role" {
+  source = "../../modules/iam"
+
+  environment    = var.environment
+  role_name      = "${var.project_name}-olist-pipeline-exec-${var.environment}"
+  aws_account_id = var.aws_account_id
+
+  role_description = "Execution role for Olist Step Functions data pipeline"
+
+  trust_policy_file       = "step-functions-trust-policy-${var.environment}.json"
+  permissions_policy_file = "step-functions-exec-policy-${var.environment}.json"
+
+  trust_policy_template_vars = {
+    aws_account_id     = var.aws_account_id
+    aws_region         = "ca-central-1"
+    state_machine_name = "${var.project_name}-olist-pipeline-${var.environment}"
+  }
+
+  policy_variables = {
+    bronze_lambda_arn = "arn:aws:lambda:ca-central-1:${var.aws_account_id}:function:${var.project_name}-bronze-verify-${var.environment}"
+
+    silver_lambda_arn = "arn:aws:lambda:ca-central-1:${var.aws_account_id}:function:${var.project_name}-silver-process-${var.environment}"
+
+    gold_lambda_arn = "arn:aws:lambda:ca-central-1:${var.aws_account_id}:function:${var.project_name}-gold-process-${var.environment}"
+  }
 }
