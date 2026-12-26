@@ -27,6 +27,15 @@
                     "BackoffRate": 2
                 }
             ],
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "BronzeFailed"
+                }
+            ],
             "Next": "CheckBronzeStatus"
         },
 
@@ -89,6 +98,15 @@
                     "BackoffRate": 2
                 }
             ],
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "SilverFailed"
+                }
+            ],
             "Next": "CheckSilverStatus"
         },
 
@@ -149,6 +167,15 @@
                     "IntervalSeconds": 2,
                     "MaxAttempts": 3,
                     "BackoffRate": 2
+                }
+            ],
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "ResultPath": "$.error",
+                    "Next": "GoldFailed"
                 }
             ],
             "Next": "CheckGoldStatus"
