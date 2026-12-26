@@ -4,6 +4,8 @@ import json
 import unittest
 from unittest.mock import MagicMock
 
+from botocore.exceptions import ClientError
+
 from lambdas.bronze_verify.verification import (
     EXPECTED_FILES,
     verify_bronze
@@ -155,6 +157,34 @@ class TestBronzeVerification(unittest.TestCase):
         self.manifest["status"] = "FAIL"
 
         with self.assertRaisesRegex(ValueError, "Invalid Bronze manifest"):
+            self.verify()
+
+    def test_manifest_not_found(self):
+
+        self.s3.get_object.side_effect = ClientError(
+            {"Error": {"Code": "NoSuchKey", "Message": "Not found"}},
+            "GetObject"
+        )
+
+        with self.assertRaisesRegex(ClientError, "NoSuchKey"):
+            self.verify()
+
+    def test_access_denied(self):
+
+        # The manifest can be read, but the source files cannot
+        def deny_source_files(Bucket, Key):
+
+            if Key == self.manifest_key:
+                return self.mock_get_object(Bucket, Key)
+
+            raise ClientError(
+                {"Error": {"Code": "AccessDenied", "Message": "Denied"}},
+                "GetObject"
+            )
+
+        self.s3.get_object.side_effect = deny_source_files
+
+        with self.assertRaisesRegex(ClientError, "AccessDenied"):
             self.verify()
 
 
