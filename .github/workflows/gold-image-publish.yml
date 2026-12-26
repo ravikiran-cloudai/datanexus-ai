@@ -8,7 +8,6 @@ on:
       - "lambdas/gold_process/**"
       - "scripts/gold_olist.py"
       - "sql/gold/**"
-      - "tests/test_gold_lambda_local.py"
       - ".github/workflows/gold-image-publish.yml"
 
   workflow_dispatch:

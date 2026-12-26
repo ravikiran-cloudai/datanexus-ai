@@ -10,7 +10,6 @@ on:
       - "scripts/olist_contracts.py"
       - "scripts/validate_olist.py"
       - "contracts/olist/**"
-      - "tests/**"
       - ".github/workflows/silver-image-publish.yml"
 
   workflow_dispatch:

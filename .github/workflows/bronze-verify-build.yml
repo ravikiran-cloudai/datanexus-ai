@@ -6,8 +6,6 @@ on:
       - develop
     paths:
       - "lambdas/bronze_verify/**"
-      - "tests/test_bronze_verify.py"
-      - "tests/unit/test_bronze_verify_handler.py"
       - ".github/workflows/bronze-verify-build.yml"
 
   workflow_dispatch:
