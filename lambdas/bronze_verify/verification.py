@@ -65,6 +65,9 @@ def verify_bronze(s3, bucket, prefix, manifest_key):
 
     verified = []
 
+    # The Silver Lambda uses these to check its downloads
+    source_sha256 = {}
+
     # Verify each source object
     for record in records:
 
@@ -95,10 +98,13 @@ def verify_bronze(s3, bucket, prefix, manifest_key):
             "version_id": actual_version
         })
 
+        source_sha256[filename] = checksum
+
     return {
         "dataset": "olist_ecommerce",
         "version": "v1",
         "status": "PASS",
         "verified_count": len(verified),
-        "files": verified
+        "files": verified,
+        "source_sha256": source_sha256
     }

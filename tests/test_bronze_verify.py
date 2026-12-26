@@ -98,6 +98,14 @@ class TestBronzeVerification(unittest.TestCase):
         self.assertEqual(result["status"], "PASS")
         self.assertEqual(result["verified_count"], 9)
 
+        self.assertEqual(
+            result["source_sha256"],
+            {
+                record["filename"]: record["local_sha256"]
+                for record in self.manifest["files"]
+            }
+        )
+
     def test_missing_file(self):
 
         self.contents.pop()
