@@ -161,7 +161,8 @@ module "github_ecr_role" {
   }
 
   policy_variables = {
-    ecr_repository_arn = module.silver_process_ecr.repository_arn
+    silver_repository_arn = module.silver_process_ecr.repository_arn
+    gold_repository_arn   = module.gold_process_ecr.repository_arn
   }
 }
 

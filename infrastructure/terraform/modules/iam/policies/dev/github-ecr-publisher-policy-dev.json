@@ -8,7 +8,7 @@
       "Resource": "*"
     },
     {
-      "Sid": "PublishSilverProcessImage",
+      "Sid": "PublishProcessImages",
       "Effect": "Allow",
       "Action": [
         "ecr:BatchCheckLayerAvailability",
@@ -19,7 +19,10 @@
         "ecr:BatchGetImage",
         "ecr:DescribeImages"
       ],
-      "Resource": "${ecr_repository_arn}"
+      "Resource": [
+        "${silver_repository_arn}",
+        "${gold_repository_arn}"
+      ]
     }
   ]
 }
