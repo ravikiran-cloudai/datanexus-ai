@@ -1,0 +1,44 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageOlistStateMachine",
+      "Effect": "Allow",
+      "Action": [
+        "states:CreateStateMachine",
+        "states:DescribeStateMachine",
+        "states:UpdateStateMachine",
+        "states:DeleteStateMachine",
+        "states:ListStateMachineVersions",
+        "states:TagResource",
+        "states:UntagResource",
+        "states:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:states:ca-central-1:${aws_account_id}:stateMachine:datanexus-ai-olist-pipeline-dev"
+    },
+    {
+      "Sid": "ValidateStateMachineDefinition",
+      "Effect": "Allow",
+      "Action": "states:ValidateStateMachineDefinition",
+      "Resource": "*"
+    },
+    {
+      "Sid": "ManageOlistPipelineLogGroup",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:DeleteLogGroup",
+        "logs:PutRetentionPolicy",
+        "logs:DeleteRetentionPolicy",
+        "logs:ListTagsForResource",
+        "logs:ListTagsLogGroup",
+        "logs:TagResource",
+        "logs:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:logs:ca-central-1:${aws_account_id}:log-group:/aws/vendedlogs/states/datanexus-ai-olist-pipeline-dev",
+        "arn:aws:logs:ca-central-1:${aws_account_id}:log-group:/aws/vendedlogs/states/datanexus-ai-olist-pipeline-dev:*"
+      ]
+    }
+  ]
+}

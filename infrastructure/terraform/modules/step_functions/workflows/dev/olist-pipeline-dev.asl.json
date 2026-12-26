@@ -1,0 +1,195 @@
+{
+    "Comment": "DataNexus AI Olist Medallion Pipeline",
+    "QueryLanguage": "JSONPath",
+    "StartAt": "BronzeVerify",
+    "TimeoutSeconds": 1200,
+
+    "States": {
+
+        "BronzeVerify": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${bronze_lambda_arn}",
+                "Payload.$": "$"
+            },
+            "OutputPath": "$.Payload",
+            "Retry": [
+                {
+                    "ErrorEquals": [
+                        "Lambda.ServiceException",
+                        "Lambda.AWSLambdaException",
+                        "Lambda.SdkClientException",
+                        "Lambda.TooManyRequestsException"
+                    ],
+                    "IntervalSeconds": 2,
+                    "MaxAttempts": 3,
+                    "BackoffRate": 2
+                }
+            ],
+            "Next": "CheckBronzeStatus"
+        },
+
+        "CheckBronzeStatus": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.status",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.status",
+                            "StringEquals": "PASS"
+                        },
+                        {
+                            "Variable": "$.verified_count",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.verified_count",
+                            "NumericEquals": 9
+                        },
+                        {
+                            "Variable": "$.source_sha256",
+                            "IsPresent": true
+                        }
+                    ],
+                    "Next": "SilverProcess"
+                }
+            ],
+            "Default": "BronzeFailed"
+        },
+
+        "BronzeFailed": {
+            "Type": "Fail",
+            "Error": "BronzeValidationFailed",
+            "Cause": "Bronze verification did not satisfy the pipeline contract."
+        },
+
+        "SilverProcess": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${silver_lambda_arn}",
+                "Payload.$": "$"
+            },
+            "OutputPath": "$.Payload",
+            "Retry": [
+                {
+                    "ErrorEquals": [
+                        "Lambda.ServiceException",
+                        "Lambda.AWSLambdaException",
+                        "Lambda.SdkClientException",
+                        "Lambda.TooManyRequestsException"
+                    ],
+                    "IntervalSeconds": 2,
+                    "MaxAttempts": 3,
+                    "BackoffRate": 2
+                }
+            ],
+            "Next": "CheckSilverStatus"
+        },
+
+        "CheckSilverStatus": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.status",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.status",
+                            "StringEquals": "PASS"
+                        },
+                        {
+                            "Variable": "$.run_id",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.silver_bucket",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.silver_prefix",
+                            "IsPresent": true
+                        }
+                    ],
+                    "Next": "GoldProcess"
+                }
+            ],
+            "Default": "SilverFailed"
+        },
+
+        "SilverFailed": {
+            "Type": "Fail",
+            "Error": "SilverProcessingFailed",
+            "Cause": "Silver processing did not satisfy the pipeline contract."
+        },
+
+        "GoldProcess": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+                "FunctionName": "${gold_lambda_arn}",
+                "Payload.$": "$"
+            },
+            "OutputPath": "$.Payload",
+            "Retry": [
+                {
+                    "ErrorEquals": [
+                        "Lambda.ServiceException",
+                        "Lambda.AWSLambdaException",
+                        "Lambda.SdkClientException",
+                        "Lambda.TooManyRequestsException"
+                    ],
+                    "IntervalSeconds": 2,
+                    "MaxAttempts": 3,
+                    "BackoffRate": 2
+                }
+            ],
+            "Next": "CheckGoldStatus"
+        },
+
+        "CheckGoldStatus": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "And": [
+                        {
+                            "Variable": "$.status",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.status",
+                            "StringEquals": "PASS"
+                        },
+                        {
+                            "Variable": "$.tables",
+                            "IsPresent": true
+                        },
+                        {
+                            "Variable": "$.tables",
+                            "NumericEquals": 6
+                        }
+                    ],
+                    "Next": "PipelineSucceeded"
+                }
+            ],
+            "Default": "GoldFailed"
+        },
+
+        "GoldFailed": {
+            "Type": "Fail",
+            "Error": "GoldProcessingFailed",
+            "Cause": "Gold processing did not satisfy the pipeline contract."
+        },
+
+        "PipelineSucceeded": {
+            "Type": "Succeed"
+        }
+    }
+}

@@ -29,3 +29,8 @@ import {
   to = module.aws_budget_role.aws_iam_role_policy.extra["ecr"]
   id = "${local.role_name}:${local.role_name}-ecr"
 }
+
+import {
+  to = module.aws_budget_role.aws_iam_role_policy.extra["states"]
+  id = "${local.role_name}:${local.role_name}-states"
+}

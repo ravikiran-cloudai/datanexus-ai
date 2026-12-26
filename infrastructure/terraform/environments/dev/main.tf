@@ -24,6 +24,7 @@ module "aws_budget_role" {
     iam    = "iam-policy-${var.environment}.json"
     lambda = "lambda-deploy-policy-${var.environment}.json"
     ecr    = "ecr-policy-${var.environment}.json"
+    states = "step-functions-deploy-policy-${var.environment}.json"
   }
 
   policy_variables = {
@@ -307,3 +308,31 @@ module "olist_pipeline_exec_role" {
     gold_lambda_arn = "arn:aws:lambda:ca-central-1:${var.aws_account_id}:function:${var.project_name}-gold-process-${var.environment}"
   }
 }
+
+module "olist_pipeline" {
+  source = "../../modules/step_functions"
+
+  state_machine_name = "${var.project_name}-olist-pipeline-${var.environment}"
+
+  role_arn = module.olist_pipeline_exec_role.role_arn
+
+  workflow_file = "olist-pipeline-${var.environment}.asl.json"
+
+  environment = var.environment
+
+  workflow_variables = {
+    bronze_lambda_arn = "arn:aws:lambda:ca-central-1:${var.aws_account_id}:function:${var.project_name}-bronze-verify-${var.environment}"
+
+    silver_lambda_arn = "arn:aws:lambda:ca-central-1:${var.aws_account_id}:function:${var.project_name}-silver-process-${var.environment}"
+
+    gold_lambda_arn = "arn:aws:lambda:ca-central-1:${var.aws_account_id}:function:${var.project_name}-gold-process-${var.environment}"
+  }
+
+  log_retention_days = 7
+
+  tags = {
+    Project     = var.project_name
+    Environment = var.environment
+  }
+}
+
