@@ -1,0 +1,13 @@
+**
+
+!lambdas/
+!lambdas/gold_process/
+!lambdas/gold_process/requirements.txt
+!lambdas/gold_process/lambda_function.py
+
+!scripts/
+!scripts/gold_olist.py
+
+!sql/
+!sql/gold/
+!sql/gold/*.sql

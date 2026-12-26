@@ -1,0 +1,279 @@
+name: Gold Lambda Image Build and Publish
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - "lambdas/gold_process/**"
+      - "scripts/gold_olist.py"
+      - "sql/gold/**"
+      - "tests/test_gold_lambda_local.py"
+      - ".github/workflows/gold-image-publish.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ca-central-1
+  ECR_REPOSITORY: datanexus-ai-gold-process-dev
+  LOCAL_IMAGE: datanexus-ai-gold-process:local
+
+concurrency:
+  group: datanexus-ai-gold-image-dev
+  cancel-in-progress: false
+
+jobs:
+
+  # ==========================================
+  # JOB 1 - BUILD, TEST AND SECURITY SCANNING
+  # ==========================================
+
+  build:
+    name: Build and Scan Gold Image
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    outputs:
+      artifact_id: ${{ steps.save_artifact.outputs.artifact-id }}
+
+    steps:
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Test Dependencies
+        run: |
+          python -m pip install \
+            -r lambdas/gold_process/requirements.txt
+
+      - name: Run Gold Integration Tests
+        run: |
+          python -m unittest discover \
+            -s tests \
+            -p "test_gold_lambda_local.py" \
+            -v
+
+      - name: Build Gold Docker Image
+        run: |
+          docker buildx build \
+            --platform linux/amd64 \
+            --provenance=false \
+            --load \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            -f lambdas/gold_process/Dockerfile \
+            -t "$LOCAL_IMAGE" \
+            .
+
+      - name: Verify Docker Image
+        run: |
+          docker run --rm \
+            --entrypoint python \
+            "$LOCAL_IMAGE" \
+            -c "import duckdb, boto3, lambda_function; print('Gold Lambda imports successful')"
+
+      - name: Trivy Security Scan
+        id: trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0
+        continue-on-error: true
+        with:
+          scan-type: image
+          image-ref: ${{ env.LOCAL_IMAGE }}
+          scanners: vuln,secret
+          vuln-type: os,library
+          format: table
+          exit-code: "1"
+          severity: "HIGH,CRITICAL"
+          ignore-unfixed: false
+
+      - name: Grype Security Scan
+        id: grype
+        uses: anchore/scan-action@1638637db639e0ade3258b51db49a9a137574c3e   # v6.5.1
+        continue-on-error: true
+        with:
+          image: ${{ env.LOCAL_IMAGE }}
+          only-fixed: true
+          fail-build: true
+          severity-cutoff: high
+          output-format: table
+
+      - name: Security Gate
+        run: |
+          if [ "${{ steps.trivy.outcome }}" == "success" ] && \
+             [ "${{ steps.grype.outcome }}" == "success" ]; then
+            echo "Both Trivy and Grype security scans passed."
+          else
+            echo "::error::Container security scan failed."
+            exit 1
+          fi
+
+      - name: Package Docker Image
+        run: |
+          mkdir -p dist
+
+          docker save "$LOCAL_IMAGE" |
+            gzip -n > dist/gold-image.tar.gz
+
+      - name: Generate Checksum
+        run: |
+          cd dist
+
+          sha256sum gold-image.tar.gz \
+            > gold-image.tar.gz.sha256
+
+          cat gold-image.tar.gz.sha256
+
+      - name: Save Build Artifact
+        id: save_artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            dist/gold-image.tar.gz
+            dist/gold-image.tar.gz.sha256
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+
+  # ==========================================
+  # JOB 2 - PUBLISH VERIFIED IMAGE TO AWS ECR
+  # ==========================================
+
+  publish:
+    name: Publish Gold Image to ECR
+    needs: build
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    environment: dev
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+      id-token: write
+
+    outputs:
+      image_tag: ${{ steps.publish_image.outputs.image_tag }}
+      image_digest: ${{ steps.publish_image.outputs.image_digest }}
+      image_uri: ${{ steps.publish_image.outputs.image_uri }}
+
+    steps:
+
+      - name: Download Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact_id }}
+          path: dist
+          merge-multiple: true
+
+      - name: Validate Package Checksum
+        run: |
+          cd dist
+
+          sha256sum -c gold-image.tar.gz.sha256
+
+      - name: Load Docker Image
+        run: |
+          docker load -i dist/gold-image.tar.gz
+
+          docker image inspect "$LOCAL_IMAGE" > /dev/null
+
+      - name: Verify Image Commit SHA
+        run: |
+          IMAGE_SHA=$(docker image inspect \
+            --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' \
+            "$LOCAL_IMAGE")
+
+          if [ "$IMAGE_SHA" != "$GITHUB_SHA" ]; then
+            echo "::error::Docker image commit SHA mismatch."
+            exit 1
+          fi
+
+          echo "Image commit SHA verification passed."
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/datanexus-ai-github-ecr-dev
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: datanexus-gold-${{ github.run_id }}
+
+      - name: Login to Amazon ECR
+        run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity \
+            --query Account \
+            --output text)
+
+          REGISTRY="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+
+          echo "ECR_REGISTRY=$REGISTRY" >> "$GITHUB_ENV"
+
+          aws ecr get-login-password \
+            --region "$AWS_REGION" |
+            docker login \
+              --username AWS \
+              --password-stdin "$REGISTRY"
+
+      - name: Publish Gold Docker Image
+        id: publish_image
+        run: |
+          SHORT_SHA="${GITHUB_SHA:0:5}"
+
+          IMAGE_TAG="gold-dev-${SHORT_SHA}"
+
+          IMAGE_URI="${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
+
+          docker tag "$LOCAL_IMAGE" "$IMAGE_URI"
+
+          docker push "$IMAGE_URI"
+
+          IMAGE_DIGEST=$(aws ecr describe-images \
+            --repository-name "$ECR_REPOSITORY" \
+            --image-ids imageTag="$IMAGE_TAG" \
+            --region "$AWS_REGION" \
+            --query 'imageDetails[0].imageDigest' \
+            --output text)
+
+          if [[ ! "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Invalid image digest."
+            exit 1
+          fi
+
+          IMMUTABLE_URI="${ECR_REGISTRY}/${ECR_REPOSITORY}@${IMAGE_DIGEST}"
+
+          echo "image_tag=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
+          echo "image_digest=$IMAGE_DIGEST" >> "$GITHUB_OUTPUT"
+          echo "image_uri=$IMMUTABLE_URI" >> "$GITHUB_OUTPUT"
+
+          echo "Image tag: $IMAGE_TAG"
+          echo "Image digest: $IMAGE_DIGEST"
+          echo "Immutable URI: $IMMUTABLE_URI"
+
+          {
+            echo "## Gold Lambda Image Published"
+            echo ""
+            echo "| Property | Value |"
+            echo "|---|---|"
+            echo "| Repository | $ECR_REPOSITORY |"
+            echo "| Image Tag | $IMAGE_TAG |"
+            echo "| Image Digest | $IMAGE_DIGEST |"
+            echo "| Commit SHA | $GITHUB_SHA |"
+            echo "| Immutable URI | $IMMUTABLE_URI |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Logout from Amazon ECR
+        if: always()
+        run: |
+          if [ -n "${ECR_REGISTRY:-}" ]; then
+            docker logout "$ECR_REGISTRY"
+          fi
