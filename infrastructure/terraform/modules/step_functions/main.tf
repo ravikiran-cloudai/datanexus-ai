@@ -17,8 +17,9 @@ resource "aws_sfn_state_machine" "this" {
 
   logging_configuration {
     log_destination        = "${aws_cloudwatch_log_group.this.arn}:*"
-    include_execution_data = false
-    level                  = "ERROR"
+    include_exec    level                  = "ALL"
+         = "ERROR"
+
   }
 
   tags = var.tags
