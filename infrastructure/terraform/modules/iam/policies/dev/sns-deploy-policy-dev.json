@@ -1,0 +1,34 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManagePipelineAlertsTopic",
+      "Effect": "Allow",
+      "Action": [
+        "sns:CreateTopic",
+        "sns:GetTopicAttributes",
+        "sns:SetTopicAttributes",
+        "sns:DeleteTopic",
+        "sns:ListTagsForResource",
+        "sns:TagResource",
+        "sns:UntagResource",
+        "sns:Subscribe",
+        "sns:ListSubscriptionsByTopic"
+      ],
+      "Resource": "arn:aws:sns:ca-central-1:${aws_account_id}:datanexus-ai-pipeline-alerts-dev"
+    },
+    {
+      "Sid": "ManagePipelineAlertsSubscriptions",
+      "Effect": "Allow",
+      "Action": [
+        "sns:GetSubscriptionAttributes",
+        "sns:SetSubscriptionAttributes",
+        "sns:Unsubscribe"
+      ],
+      "Resource": [
+        "arn:aws:sns:ca-central-1:${aws_account_id}:datanexus-ai-pipeline-alerts-dev",
+        "arn:aws:sns:ca-central-1:${aws_account_id}:datanexus-ai-pipeline-alerts-dev:*"
+      ]
+    }
+  ]
+}

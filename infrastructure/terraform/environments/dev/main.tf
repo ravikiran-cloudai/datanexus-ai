@@ -25,6 +25,7 @@ module "aws_budget_role" {
     lambda = "lambda-deploy-policy-${var.environment}.json"
     ecr    = "ecr-policy-${var.environment}.json"
     states = "step-functions-deploy-policy-${var.environment}.json"
+    sns    = "sns-deploy-policy-${var.environment}.json"
   }
 
   policy_variables = {
@@ -306,6 +307,19 @@ module "olist_pipeline_exec_role" {
     silver_lambda_arn = "arn:aws:lambda:ca-central-1:${var.aws_account_id}:function:${var.project_name}-silver-process-${var.environment}"
 
     gold_lambda_arn = "arn:aws:lambda:ca-central-1:${var.aws_account_id}:function:${var.project_name}-gold-process-${var.environment}"
+  }
+}
+
+module "pipeline_alerts" {
+  source = "../../modules/sns"
+
+  topic_name   = "${var.project_name}-pipeline-alerts-${var.environment}"
+  display_name = "DataNexus Pipeline"
+  alert_email  = var.budget_alert_email
+
+  tags = {
+    Project     = var.project_name
+    Environment = var.environment
   }
 }
 
