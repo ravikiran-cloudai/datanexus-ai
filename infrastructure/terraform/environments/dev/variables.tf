@@ -57,3 +57,13 @@ variable "silver_process_image_digest" {
     error_message = "The image digest must look like sha256: followed by 64 hex characters."
   }
 }
+
+variable "gold_process_image_digest" {
+  description = "Digest of the Gold Lambda image in ECR"
+  type        = string
+
+  validation {
+    condition     = can(regex("^sha256:[a-f0-9]{64}$", var.gold_process_image_digest))
+    error_message = "The image digest must look like sha256: followed by 64 hex characters."
+  }
+}

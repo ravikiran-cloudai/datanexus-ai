@@ -1,0 +1,40 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "ReadSilverData",
+            "Effect": "Allow",
+            "Action": [
+                "s3:GetObject"
+            ],
+            "Resource": "arn:aws:s3:::${silver_bucket}/olist_ecommerce/v1/runs/*"
+        },
+        {
+            "Sid": "WriteGoldData",
+            "Effect": "Allow",
+            "Action": [
+                "s3:PutObject",
+                "s3:AbortMultipartUpload"
+            ],
+            "Resource": "arn:aws:s3:::${gold_bucket}/olist_ecommerce/v1/runs/*"
+        },
+        {
+            "Sid": "RetrieveGoldContainerImage",
+            "Effect": "Allow",
+            "Action": [
+                "ecr:BatchGetImage",
+                "ecr:GetDownloadUrlForLayer"
+            ],
+            "Resource": "${ecr_repository_arn}"
+        },
+        {
+            "Sid": "WriteLambdaLogs",
+            "Effect": "Allow",
+            "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+            ],
+            "Resource": "arn:aws:logs:${aws_region}:${aws_account_id}:log-group:/aws/lambda/${function_name}:log-stream:*"
+        }
+    ]
+}

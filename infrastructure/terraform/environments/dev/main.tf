@@ -221,3 +221,55 @@ module "gold_process_ecr" {
 
   repository_name = "${var.project_name}-gold-process-${var.environment}"
 }
+
+module "gold_process_exec_role" {
+  source = "../../modules/iam"
+
+  environment    = var.environment
+  role_name      = "${var.project_name}-gold-process-exec-${var.environment}"
+  aws_account_id = var.aws_account_id
+
+  role_description = "Execution role for Gold analytics Lambda"
+
+  trust_policy_file       = "gold-process-trust-policy-${var.environment}.json"
+  permissions_policy_file = "gold-process-exec-policy-${var.environment}.json"
+
+  policy_variables = {
+    aws_account_id = var.aws_account_id
+    aws_region     = "ca-central-1"
+
+    silver_bucket = "${var.project_name}-lake-silver-${var.environment}"
+    gold_bucket   = "${var.project_name}-lake-gold-${var.environment}"
+
+    function_name = "${var.project_name}-gold-process-${var.environment}"
+
+    ecr_repository_arn = "arn:aws:ecr:ca-central-1:${var.aws_account_id}:repository/${var.project_name}-gold-process-${var.environment}"
+  }
+}
+
+module "gold_process_lambda" {
+  source = "../../modules/lambda"
+
+  function_name = "${var.project_name}-gold-process-${var.environment}"
+  description   = "Builds Gold analytics tables from Silver Parquet"
+
+  execution_role_arn = module.gold_process_exec_role.role_arn
+
+  package_type = "Image"
+
+  image_uri = "${module.gold_process_ecr.repository_url}@${var.gold_process_image_digest}"
+
+  memory_size            = 1024
+  timeout                = 300
+  ephemeral_storage_size = 1024
+
+  log_retention_days = 7
+
+  environment_variables = {
+    SILVER_BUCKET = module.data_lake["silver"].bucket_name
+    GOLD_BUCKET   = module.data_lake["gold"].bucket_name
+  }
+
+  # Create the role and its permissions before the function
+  depends_on = [module.gold_process_exec_role]
+}

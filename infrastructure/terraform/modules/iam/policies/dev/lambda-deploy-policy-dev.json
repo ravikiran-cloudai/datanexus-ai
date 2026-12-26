@@ -20,7 +20,8 @@
       ],
       "Resource": [
         "arn:aws:lambda:ca-central-1:${aws_account_id}:function:datanexus-ai-bronze-verify-dev",
-        "arn:aws:lambda:ca-central-1:${aws_account_id}:function:datanexus-ai-silver-process-dev"
+        "arn:aws:lambda:ca-central-1:${aws_account_id}:function:datanexus-ai-silver-process-dev",
+        "arn:aws:lambda:ca-central-1:${aws_account_id}:function:datanexus-ai-gold-process-dev"
       ]
     },
     {
@@ -55,6 +56,17 @@
       }
     },
     {
+      "Sid": "PassGoldProcessExecutionRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::${aws_account_id}:role/datanexus-ai-gold-process-exec-dev",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "lambda.amazonaws.com"
+        }
+      }
+    },
+    {
       "Sid": "ManageLambdaLogGroups",
       "Effect": "Allow",
       "Action": [
@@ -71,7 +83,9 @@
         "arn:aws:logs:ca-central-1:${aws_account_id}:log-group:/aws/lambda/datanexus-ai-bronze-verify-dev",
         "arn:aws:logs:ca-central-1:${aws_account_id}:log-group:/aws/lambda/datanexus-ai-bronze-verify-dev:*",
         "arn:aws:logs:ca-central-1:${aws_account_id}:log-group:/aws/lambda/datanexus-ai-silver-process-dev",
-        "arn:aws:logs:ca-central-1:${aws_account_id}:log-group:/aws/lambda/datanexus-ai-silver-process-dev:*"
+        "arn:aws:logs:ca-central-1:${aws_account_id}:log-group:/aws/lambda/datanexus-ai-silver-process-dev:*",
+        "arn:aws:logs:ca-central-1:${aws_account_id}:log-group:/aws/lambda/datanexus-ai-gold-process-dev",
+        "arn:aws:logs:ca-central-1:${aws_account_id}:log-group:/aws/lambda/datanexus-ai-gold-process-dev:*"
       ]
     },
     {
