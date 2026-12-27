@@ -32,11 +32,26 @@ def get_order_details(db: Session, order_id: str):
         items_statement
     ).scalars().all()
 
+    # None means the order has not been delivered yet
+    is_late = None
+
+    if (
+        order.order_delivered_customer_date
+        and order.order_estimated_delivery_date
+    ):
+        is_late = (
+            order.order_delivered_customer_date.date()
+            > order.order_estimated_delivery_date.date()
+        )
+
     return {
         "order_id": order.order_id,
         "customer_id": order.customer_id,
         "customer_state": order.customer_state,
         "order_status": order.order_status,
+        "order_delivered_customer_date": order.order_delivered_customer_date,
+        "order_estimated_delivery_date": order.order_estimated_delivery_date,
+        "is_late": is_late,
 
         "purchase_timestamp": (
             order.order_purchase_timestamp.isoformat()

@@ -18,6 +18,9 @@ class OrderDetailResponse(BaseModel):
     customer_id: str
     customer_state: str | None
     order_status: str
+    order_delivered_customer_date: datetime | None
+    order_estimated_delivery_date: datetime | None
+    is_late: bool | None
     purchase_timestamp: datetime | None
     source_gold_run_id: str | None
 
