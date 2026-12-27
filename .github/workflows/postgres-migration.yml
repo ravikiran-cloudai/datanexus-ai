@@ -1,0 +1,77 @@
+name: PostgreSQL Schema Migration - DEV
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - "app/db_pg/**"
+      - "migrations/**"
+      - "alembic.ini"
+      - "migrations/requirements.txt"
+      - ".github/workflows/postgres-migration.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: datanexus-ai-postgres-migration-dev
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Deploy PostgreSQL Schema
+    runs-on: ubuntu-latest
+    environment: dev
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install -r migrations/requirements.txt
+
+      - name: Validate Migration History
+        run: |
+          alembic history
+          alembic heads
+
+          python - <<'PY'
+          from alembic.config import Config
+          from alembic.script import ScriptDirectory
+
+          config = Config("alembic.ini")
+          scripts = ScriptDirectory.from_config(config)
+          heads = scripts.get_heads()
+
+          if len(heads) != 1:
+              raise SystemExit(
+                  f"Expected one migration head, found {heads}"
+              )
+
+          print(f"Migration head: {heads[0]}")
+          PY
+
+      - name: Check Current Database Revision
+        env:
+          NEON_POSTGRES_DIRECT_URI: ${{ secrets.NEON_POSTGRES_DIRECT_URI }}
+        run: alembic current
+
+      - name: Apply Database Migrations
+        env:
+          NEON_POSTGRES_DIRECT_URI: ${{ secrets.NEON_POSTGRES_DIRECT_URI }}
+        run: alembic upgrade head
+
+      - name: Verify Database Schema
+        env:
+          NEON_POSTGRES_DIRECT_URI: ${{ secrets.NEON_POSTGRES_DIRECT_URI }}
+        run: |
+          alembic current
+          alembic check
