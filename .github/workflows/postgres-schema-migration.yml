@@ -9,7 +9,7 @@ on:
       - "migrations/**"
       - "alembic.ini"
       - "migrations/requirements.txt"
-      - ".github/workflows/postgres-migration.yml"
+      - ".github/workflows/postgres-schema-migration.yml"
 
 permissions:
   contents: read
