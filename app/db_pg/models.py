@@ -53,6 +53,11 @@ class Order(Base):
         back_populates="order"
     )
 
+    source_gold_run_id: Mapped[str | None] = mapped_column(
+    String(64),
+    nullable=True
+    )
+
 
 class OrderItem(Base):
 
