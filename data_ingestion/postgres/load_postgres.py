@@ -25,6 +25,8 @@ TABLE_CONFIG = {
             "customer_state",
             "order_status",
             "order_purchase_timestamp",
+            "order_delivered_customer_date",
+            "order_estimated_delivery_date",
         ],
         "keys": ["order_id"],
     },
@@ -96,20 +98,19 @@ def validate_source(gold_dir, manifest):
         if data.num_rows != records[filename]["rows"]:
             raise ValueError(f"Row count mismatch: {filename}")
 
-        if table_name == "orders":
+        # Gold stores nanoseconds, PostgreSQL stores microseconds
+        for index, field in enumerate(data.schema):
 
-            index = data.schema.get_field_index(
-                "order_purchase_timestamp"
-            )
+            if pa.types.is_timestamp(field.type):
 
-            data = data.set_column(
-                index,
-                "order_purchase_timestamp",
-                data.column(index).cast(
-                    pa.timestamp("us"),
-                    safe=True
+                data = data.set_column(
+                    index,
+                    field.name,
+                    data.column(index).cast(
+                        pa.timestamp("us"),
+                        safe=True
+                    )
                 )
-            )
 
         target = Base.metadata.tables[table_name]
 

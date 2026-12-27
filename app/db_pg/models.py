@@ -49,6 +49,15 @@ class Order(Base):
         DateTime
     )
 
+    # Empty until the order is delivered
+    order_delivered_customer_date: Mapped[datetime | None] = mapped_column(
+        DateTime
+    )
+
+    order_estimated_delivery_date: Mapped[datetime | None] = mapped_column(
+        DateTime
+    )
+
     items: Mapped[list[OrderItem]] = relationship(
         back_populates="order"
     )
