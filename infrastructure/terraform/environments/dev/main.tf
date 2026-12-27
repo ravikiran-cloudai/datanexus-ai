@@ -357,3 +357,25 @@ module "olist_pipeline" {
   depends_on = [module.olist_pipeline_exec_role]
 }
 
+module "github_postgres_load_role" {
+  source = "../../modules/iam"
+
+  environment    = var.environment
+  role_name      = "${var.project_name}-github-postgres-load-${var.environment}"
+  aws_account_id = var.aws_account_id
+
+  role_description = "GitHub Actions role for reading Gold data and loading PostgreSQL"
+
+  trust_policy_file       = "github-artifact-trust-policy-${var.environment}.json"
+  permissions_policy_file = "github-postgres-load-policy-${var.environment}.json"
+
+  trust_policy_template_vars = {
+    aws_account_id = var.aws_account_id
+    github_subject = var.github_oidc_subject
+  }
+
+  policy_variables = {
+    gold_bucket = "${var.project_name}-lake-gold-${var.environment}"
+  }
+}
+
