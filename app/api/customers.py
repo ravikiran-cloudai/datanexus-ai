@@ -44,7 +44,7 @@ def lookup_customer_orders(
     if result is None:
         raise HTTPException(
             status_code=404,
-            detail="Order not found"
+            detail="Customer not found"
         )
 
     return result

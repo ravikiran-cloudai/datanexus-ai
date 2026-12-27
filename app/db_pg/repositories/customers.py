@@ -44,6 +44,10 @@ def get_customer_orders(
         statement
     ).scalars().all()
 
+    # An empty first page means the customer does not exist
+    if not orders and offset == 0:
+        return None
+
     return {
         "customer_unique_id": customer_unique_id,
         "limit": limit,
