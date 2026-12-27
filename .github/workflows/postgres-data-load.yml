@@ -1,0 +1,108 @@
+name: PostgreSQL Data Load - DEV
+
+on:
+  workflow_dispatch:
+    inputs:
+      gold_run_id:
+        description: "Validated Gold pipeline run ID"
+        required: true
+        type: string
+
+      apply:
+        description: "Apply data load to PostgreSQL"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: datanexus-ai-postgres-migration-dev
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ca-central-1
+  GOLD_BUCKET: datanexus-ai-lake-gold-dev
+
+jobs:
+  load:
+    name: Load Gold Data into PostgreSQL
+    if: github.ref == 'refs/heads/develop'
+
+    runs-on: ubuntu-latest
+    environment: dev
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Data Load Dependencies
+        run: |
+          python -m pip install \
+            -r data_ingestion/postgres/requirements.txt
+
+      - name: Validate Gold Run ID
+        env:
+          GOLD_RUN_ID: ${{ inputs.gold_run_id }}
+        run: |
+          if [[ ! "$GOLD_RUN_ID" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$ ]]; then
+            echo "Invalid Gold run ID"
+            exit 1
+          fi
+
+          GOLD_DIR="${RUNNER_TEMP}/olist_ecommerce/gold/runs/${GOLD_RUN_ID}"
+
+          echo "GOLD_RUN_ID=${GOLD_RUN_ID}" >> "$GITHUB_ENV"
+          echo "GOLD_DIR=${GOLD_DIR}" >> "$GITHUB_ENV"
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.POSTGRES_LOAD_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
+
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
+
+      - name: Download Gold Files
+        run: |
+          mkdir -p "$GOLD_DIR"
+
+          GOLD_URI="s3://${GOLD_BUCKET}/olist_ecommerce/v1/runs/${GOLD_RUN_ID}"
+
+          for FILE in \
+            fact_orders.parquet \
+            fact_order_items.parquet \
+            manifest.json
+          do
+            aws s3 cp \
+              "${GOLD_URI}/${FILE}" \
+              "${GOLD_DIR}/${FILE}"
+          done
+
+      - name: Validate Gold Data
+        env:
+          NEON_POSTGRES_URI: ${{ secrets.NEON_POSTGRES_URI }}
+        run: |
+          python -m data_ingestion.postgres.load_postgres \
+            --gold-dir "$GOLD_DIR"
+
+      - name: Load PostgreSQL Data
+        if: inputs.apply
+        env:
+          NEON_POSTGRES_URI: ${{ secrets.NEON_POSTGRES_URI }}
+        run: |
+          python -m data_ingestion.postgres.load_postgres \
+            --gold-dir "$GOLD_DIR" \
+            --apply
