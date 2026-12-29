@@ -1,0 +1,8 @@
+prompts:
+  analytics:
+    active_version: v1
+    versions:
+      - v1
+      - v2
+
+  

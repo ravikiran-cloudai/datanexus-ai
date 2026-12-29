@@ -13,6 +13,12 @@ from openai import (
 from app.ai.config import LLMConfig, get_llm_config
 from app.ai.llm.schemas import LLMResponse
 
+from typing import TypeVar
+from pydantic import BaseModel, ValidationError
+
+
+SchemaT = TypeVar("SchemaT", bound=BaseModel)
+
 
 class LLMServiceError(RuntimeError):
     pass
@@ -126,6 +132,53 @@ class OpenAIService:
             total_tokens=usage.total_tokens if usage else None,
             latency_ms=round(latency_ms, 2)
         )
+
+    def generate_structured(
+        self,
+        instructions: str,
+        user_input: str,
+        schema: type[SchemaT]
+    ) -> SchemaT:
+
+        try:
+
+            response = self.client.responses.parse(
+                model=self.config.model,
+                instructions=instructions,
+                input=user_input,
+                text_format=schema,
+                reasoning={
+                    "effort": self.config.reasoning_effort
+                },
+                max_output_tokens=(
+                    self.config.max_output_tokens
+                ),
+                store=False
+            )
+
+        except ValidationError:
+            raise LLMServiceError(
+                "Structured response validation failed"
+            ) from None
+
+        except OpenAIError:
+            raise LLMServiceError(
+                "Structured LLM request failed"
+            ) from None
+
+        if response.status != "completed":
+            raise LLMServiceError(
+                f"Response status: {response.status}"
+            )
+
+        parsed = response.output_parsed
+
+        if parsed is None:
+            raise LLMServiceError(
+                "No structured output returned"
+            )
+
+        return parsed
 
     def close(self):
         if self._owns_client:
