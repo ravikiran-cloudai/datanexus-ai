@@ -48,6 +48,7 @@ def main():
 
         # print(response.id)
         print(response.output_text)
+        print(response.usage.model_dump_json(indent=2))
 
 if __name__ == "__main__":
     main()      
