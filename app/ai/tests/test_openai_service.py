@@ -1,88 +1,163 @@
 import unittest
-from types import SimpleNamespace
 from unittest.mock import Mock
+from types import SimpleNamespace
 
 import httpx2
-from openai import APITimeoutError
+
+from openai import (
+    APITimeoutError,
+    AuthenticationError
+)
 
 from app.ai.config import LLMConfig
-from app.ai.llm.openai_service import LLMServiceError, OpenAIService
-
-
-def fake_response(**changes):
-
-    values = {
-        "id": "resp_1",
-        "model": "test-model",
-        "status": "completed",
-        "output_text": "Hello",
-        "usage": SimpleNamespace(
-            input_tokens=3,
-            output_tokens=1,
-            total_tokens=4
-        )
-    }
-    values.update(changes)
-
-    return SimpleNamespace(**values)
+from app.ai.llm.openai_service import (
+    OpenAIService,
+    LLMServiceError
+)
 
 
 class TestOpenAIService(unittest.TestCase):
-    # A fake client is used, so these tests are free and need no API key.
 
     def setUp(self):
 
+        self.config = LLMConfig(
+            model="gpt-6-luna",
+            reasoning_effort="none",
+            max_output_tokens=500,
+            timeout_seconds=30,
+            max_retries=2
+        )
+
         self.client = Mock()
+
         self.service = OpenAIService(
-            config=LLMConfig(model="test-model"),
+            config=self.config,
             client=self.client
         )
 
-    def generate(self):
+        self.response = SimpleNamespace(
+            model="gpt-6-luna",
+            id="resp_test_001",
+            status="completed",
+            output_text="Delivery rate is 97.02%",
+            usage=SimpleNamespace(
+                input_tokens=100,
+                output_tokens=50,
+                total_tokens=150
+            )
+        )
 
-        return self.service.generate("Be brief", "Say hello")
+        self.client.responses.create.return_value = (
+            self.response
+        )
 
     def test_successful_response(self):
 
-        self.client.responses.create.return_value = fake_response()
+        result = self.service.generate(
+            instructions="You are an analytics assistant.",
+            user_input="What is the delivery rate?"
+        )
 
-        result = self.generate()
+        self.assertEqual(result.provider, "openai")
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.total_tokens, 150)
+        self.assertEqual(
+            result.text,
+            "Delivery rate is 97.02%"
+        )
 
-        self.assertEqual(result.text, "Hello")
-        self.assertEqual(result.total_tokens, 4)
+    def test_request_parameters(self):
 
-        sent = self.client.responses.create.call_args.kwargs
-        self.assertEqual(sent["model"], "test-model")
-        self.assertEqual(sent["input"], "Say hello")
+        self.service.generate(
+            instructions="Test instructions",
+            user_input="Test question"
+        )
+
+        self.client.responses.create.assert_called_once_with(
+            model="gpt-6-luna",
+            instructions="Test instructions",
+            input="Test question",
+            reasoning={"effort": "none"},
+            max_output_tokens=500,
+            store=False
+        )
+
+    def test_missing_usage(self):
+
+        self.response.usage = None
+
+        result = self.service.generate(
+            "Instructions", "Question"
+        )
+
+        self.assertIsNone(result.total_tokens)
 
     def test_incomplete_response(self):
 
-        self.client.responses.create.return_value = fake_response(
-            status="incomplete"
-        )
+        self.response.status = "incomplete"
 
-        with self.assertRaisesRegex(LLMServiceError, "incomplete"):
-            self.generate()
+        with self.assertRaises(LLMServiceError):
+            self.service.generate(
+                "Instructions", "Question"
+            )
 
-    def test_empty_text(self):
+    def test_empty_response(self):
 
-        self.client.responses.create.return_value = fake_response(
-            output_text="  "
-        )
+        self.response.output_text = ""
 
-        with self.assertRaisesRegex(LLMServiceError, "No text"):
-            self.generate()
+        with self.assertRaises(LLMServiceError):
+            self.service.generate(
+                "Instructions", "Question"
+            )
 
     def test_timeout(self):
 
-        self.client.responses.create.side_effect = APITimeoutError(
-            request=httpx2.Request("POST", "https://example.com")
+        request = httpx2.Request(
+            "POST",
+            "https://api.openai.com/v1/responses"
         )
 
-        with self.assertRaisesRegex(LLMServiceError, "timed out"):
-            self.generate()
+        self.client.responses.create.side_effect = (
+            APITimeoutError(request=request)
+        )
 
-    def test_given_client_is_not_closed(self):
+        with self.assertRaisesRegex(
+            LLMServiceError,
+            "LLM request timed out"
+        ):
+            self.service.generate(
+                "Instructions", "Question"
+            )
+
+    def test_authentication_error(self):
+
+        request = httpx2.Request(
+            "POST",
+            "https://api.openai.com/v1/responses"
+        )
+
+        response = httpx2.Response(
+            401,
+            request=request
+        )
+
+        self.client.responses.create.side_effect = (
+            AuthenticationError(
+                "Invalid API key",
+                response=response,
+                body=None
+            )
+        )
+
+        with self.assertRaisesRegex(
+            LLMServiceError,
+            "Authentication failed"
+        ):
+            self.service.generate(
+                "Instructions", "Question"
+            )
+
+    def test_external_client_not_closed(self):
 
         self.service.close()
 
