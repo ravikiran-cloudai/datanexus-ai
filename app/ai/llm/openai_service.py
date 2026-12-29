@@ -133,6 +133,10 @@ class OpenAIService:
             latency_ms=round(latency_ms, 2)
         )
 
+    def close(self):
+        if self._owns_client:
+            self.client.close()
+
     def generate_structured(
         self,
         instructions: str,
@@ -143,6 +147,7 @@ class OpenAIService:
         try:
 
             response = self.client.responses.parse(
+
                 model=self.config.model,
                 instructions=instructions,
                 input=user_input,
@@ -153,20 +158,24 @@ class OpenAIService:
                 max_output_tokens=(
                     self.config.max_output_tokens
                 ),
+
                 store=False
             )
 
         except ValidationError:
+
             raise LLMServiceError(
                 "Structured response validation failed"
             ) from None
 
         except OpenAIError:
+
             raise LLMServiceError(
                 "Structured LLM request failed"
             ) from None
 
         if response.status != "completed":
+
             raise LLMServiceError(
                 f"Response status: {response.status}"
             )
@@ -174,12 +183,9 @@ class OpenAIService:
         parsed = response.output_parsed
 
         if parsed is None:
+
             raise LLMServiceError(
                 "No structured output returned"
             )
 
         return parsed
-
-    def close(self):
-        if self._owns_client:
-            self.client.close()

@@ -19,6 +19,7 @@ This is the **target** design, not only what exists today. Green parts are built
 | REST API for orders, customers and analytics | Runs locally, not deployed yet |
 | LLM service: settings, token budget, error handling | Built and tested, not connected to the API yet |
 | Versioned prompt files with validation and a registry | Built and tested, not connected to the API yet |
+| Prompt evaluation and tool permission rules | Built and tested, not connected to the API yet |
 | Structured outputs | In progress |
 | Tool calling, analytics agent | Next |
 | RAG, LangGraph, MCP, web interface, cloud deployment of the app | Planned |
@@ -64,6 +65,8 @@ app/
     llm/               OpenAI service and token budget checker
     prompts/           Versioned prompts; registry.yaml sets the active one
     agents/            Response formats for the agents
+    guardrails/        Which tools a user is allowed to use
+    evaluations/       Compares prompt versions on test questions
     demos/             Small learning scripts
     scripts/           Checks for your LLM setup
     tests/             Tests for the AI code
