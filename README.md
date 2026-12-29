@@ -4,6 +4,12 @@ DataNexus AI turns raw e-commerce data into trusted business metrics and serves 
 
 The project uses the public [Brazilian E-Commerce dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (about 99,000 orders).
 
+## What we are building
+
+![Target architecture of DataNexus AI: data foundation, AI runtime, agents, shared services and delivery](docs/images/target-architecture.png)
+
+This is the **target** design, not only what exists today. Green parts are built or started, and blue parts are planned. The Status table below shows what works now.
+
 ## Status
 
 | Area | Status |
@@ -15,7 +21,7 @@ The project uses the public [Brazilian E-Commerce dataset by Olist](https://www.
 | Structured outputs, tool calling, analytics agent | Next |
 | RAG, LangGraph, MCP, web interface, cloud deployment of the app | Planned |
 
-## Architecture
+## What runs today
 
 ```mermaid
 flowchart LR
