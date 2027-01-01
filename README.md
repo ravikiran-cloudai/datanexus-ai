@@ -22,8 +22,8 @@ This is the **target** design, not only what exists today. Green parts are built
 | Prompt evaluation and tool permission rules | Built and tested, not connected to the API yet |
 | Structured outputs | In progress |
 | Tool calling: order, customer, delivery and seller tools with permission checks | Built and tested, not connected to the API yet |
-| Analytics agent | Next |
-| RAG, LangGraph, MCP, web interface, cloud deployment of the app | Planned |
+| Analytics agent: LangGraph workflow with limits and error handling | Built and tested, not connected to the API yet |
+| RAG, MCP, web interface, cloud deployment of the app | Planned |
 
 ## What runs today
 
