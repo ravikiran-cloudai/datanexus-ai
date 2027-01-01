@@ -1,5 +1,8 @@
 from app.ai.tools.registry import ToolRegistry
 from app.ai.tools.executor import ToolExecutor
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class ToolLoopError(Exception):
@@ -92,6 +95,12 @@ def run_tool_loop(
         for item in function_calls:
 
             tool_call_count += 1
+
+            logger.info(
+                "Round=%s Tool=%r",
+                round_number + 1,
+                item.name
+            )
 
             result = executor.execute_safe(
                 tool_name=item.name,
